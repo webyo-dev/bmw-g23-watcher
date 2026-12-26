@@ -524,19 +524,21 @@ function main() {
 
     const generatedAt = new Date().toISOString();
 
+    const htmlContent = buildHtmlDashboard({
+      eligibleListings,
+      watchedListings,
+      baseline,
+      maxAllowedExclusive,
+      generatedAt
+    });
+
     const htmlPath = path.resolve(process.cwd(), './data/annonces.html');
     fs.mkdirSync(path.dirname(htmlPath), { recursive: true });
-    fs.writeFileSync(
-      htmlPath,
-      buildHtmlDashboard({
-        eligibleListings,
-        watchedListings,
-        baseline,
-        maxAllowedExclusive,
-        generatedAt
-      }),
-      'utf8'
-    );
+    fs.writeFileSync(htmlPath, htmlContent, 'utf8');
+
+    const docsHtmlPath = path.resolve(process.cwd(), './docs/index.html');
+    fs.mkdirSync(path.dirname(docsHtmlPath), { recursive: true });
+    fs.writeFileSync(docsHtmlPath, htmlContent, 'utf8');
 
     const mdPath = path.resolve(process.cwd(), './ANNONCES.md');
     fs.writeFileSync(
@@ -553,6 +555,7 @@ function main() {
 
     logger.info('Exports générés avec succès', {
       html: 'data/annonces.html',
+      pages: 'docs/index.html',
       markdown: 'ANNONCES.md',
       eligible: eligibleListings.length,
       watched: watchedListings.length
