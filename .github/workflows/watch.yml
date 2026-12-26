@@ -36,7 +36,7 @@ jobs:
           SEARCH_CONFIG_PATH: ./config/search.json
           ACTIVE_PROVIDERS: apify
           APIFY_API_TOKEN: ${{ secrets.APIFY_API_TOKEN }}
-          APIFY_ACTOR_ID: clearpath~leboncoin-api,memo23~lacentrale-scraper,ivanvs~autoscout-scraper
+          APIFY_ACTOR_ID: clearpath~leboncoin-api,memo23~lacentrale-scraper,ivanvs~autoscout-scraper,apify~playwright-scraper
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
