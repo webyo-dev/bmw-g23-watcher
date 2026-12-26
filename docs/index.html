@@ -184,6 +184,73 @@
     }
     .cta:hover { background: #2577e6; }
     section h2 { font-size: 1.15rem; margin: 28px 0 12px; }
+    .comparator {
+      margin: 8px 0 24px;
+      padding: 18px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(28, 105, 212, 0.11), rgba(19, 26, 39, 0.96));
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+    .comp-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .comparator h2 { margin: 0; font-size: 1.15rem; }
+    .comp-sub { color: var(--muted); font-size: 0.82rem; }
+    .comp-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 12px;
+    }
+    .comp-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .comp-badge {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+    .comp-title { color: var(--text); font-weight: 600; font-size: 0.92rem; text-decoration: none; }
+    .comp-title:hover { color: #60a5fa; text-decoration: underline; }
+    .comp-reason { font-size: 0.8rem; color: var(--muted); }
+    .comp-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.84rem;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    .comp-stats small { color: var(--muted); font-size: 0.76rem; }
+    .comp-list { font-size: 0.78rem; display: flex; flex-direction: column; gap: 3px; }
+    .comp-list.pros { color: #6ee7b7; }
+    .comp-list.checks { color: #fcd34d; }
+    .comp-cta {
+      margin-top: auto;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #60a5fa;
+      text-decoration: none;
+      padding-top: 4px;
+    }
+    .comp-cta:hover { text-decoration: underline; }
     .empty { color: var(--muted); font-size: 0.92rem; padding: 18px; text-align: center; background: var(--surface); border-radius: 12px; }
     .count-line { color: var(--muted); font-size: 0.85rem; margin-bottom: 12px; }
   </style>
@@ -195,7 +262,7 @@
         <h1>BMW Série 4 Cabriolet (G23) — Veille</h1>
         <div class="subtitle">G23 Cabriolet · &ge; 2023-10 · Pack M Sport · Noir · &lt; 50 000 €</div>
       </div>
-      <div class="badge-updated">Mis à jour : 26/12/2026 18:54:29 (Paris)</div>
+      <div class="badge-updated">Mis à jour : 26/12/2026 19:26:25 (Paris)</div>
     </header>
 
     <div class="kpis">
@@ -206,6 +273,83 @@
       <div class="kpi"><div class="kpi-label">Score moyen</div><div class="kpi-value">7.4/10</div></div>
       <div class="kpi"><div class="kpi-label">Baisses détectées</div><div class="kpi-value">0</div></div>
     </div>
+
+    
+    <section class="comparator">
+      <div class="comp-header">
+        <h2>Comparatif automatique — Meilleures affaires</h2>
+        <span class="comp-sub">Calculé gratuitement à chaque mise à jour (score, prix/km, récence, options)</span>
+      </div>
+      <div class="comp-grid">
+        <article class="comp-card">
+          <div class="comp-badge">🏆 Meilleur choix global</div>
+          <a class="comp-title" href="https://www.leboncoin.fr/ad/voitures/3288544440" target="_blank" rel="noopener noreferrer">BMW Cab 420i 184 ch BVA8 M Sport</a>
+          <div class="comp-reason">Score le plus élevé (9.5/10) parmi les 48 annonces</div>
+          <div class="comp-stats">
+            <span><strong>45 900 €</strong> <small>-3 999 € vs médiane</small></span>
+            <span>2024-09 · 19 795 km · <strong>9.5/10</strong></span>
+          </div>
+          <div class="comp-list pros"><div>✅ 3 999 € sous la médiane (-8%)</div><div>✅ Très faible kilométrage (19 795 km)</div><div>✅ 3 option(s) recherchée(s)</div></div>
+          <div class="comp-list checks"><div>🔎 Vérifier l’historique d’entretien BMW et les options sur VIN</div></div>
+          <a class="comp-cta" href="https://www.leboncoin.fr/ad/voitures/3288544440" target="_blank" rel="noopener noreferrer">Ouvrir sur leboncoin →</a>
+        </article><article class="comp-card">
+          <div class="comp-badge">💎 Meilleur rapport prix / km</div>
+          <a class="comp-title" href="https://www.leboncoin.fr/ad/voitures/3332243991" target="_blank" rel="noopener noreferrer">BMW SERIE 4 G23 420i 2.0 184 cv M Sport - Garantie 2029 - Pack carbone - Caméra 360 - Attelage électrique</a>
+          <div class="comp-reason">Équilibre optimal entre prix (42 990 €) et kilométrage (21 000 km)</div>
+          <div class="comp-stats">
+            <span><strong>42 990 €</strong> <small>-6 909 € vs médiane</small></span>
+            <span>2024-05 · 21 000 km · <strong>8.4/10</strong></span>
+          </div>
+          <div class="comp-list pros"><div>✅ 6 909 € sous la médiane (-14%)</div><div>✅ Garantie étendue / BMW mentionnée</div><div>✅ 2 option(s) recherchée(s)</div></div>
+          <div class="comp-list checks"><div>🔎 Confirmer l’écran incurvé sur les photos intérieur</div><div>🔎 Vérifier les frais de mise à la route additionnels</div></div>
+          <a class="comp-cta" href="https://www.leboncoin.fr/ad/voitures/3332243991" target="_blank" rel="noopener noreferrer">Ouvrir sur leboncoin →</a>
+        </article><article class="comp-card">
+          <div class="comp-badge">💰 Prix le plus bas</div>
+          <a class="comp-title" href="https://www.leboncoin.fr/ad/voitures/3332243991" target="_blank" rel="noopener noreferrer">BMW SERIE 4 G23 420i 2.0 184 cv M Sport - Garantie 2029 - Pack carbone - Caméra 360 - Attelage électrique</a>
+          <div class="comp-reason">6 909 € sous la médiane du marché</div>
+          <div class="comp-stats">
+            <span><strong>42 990 €</strong> <small>-6 909 € vs médiane</small></span>
+            <span>2024-05 · 21 000 km · <strong>8.4/10</strong></span>
+          </div>
+          <div class="comp-list pros"><div>✅ 6 909 € sous la médiane (-14%)</div><div>✅ Garantie étendue / BMW mentionnée</div><div>✅ 2 option(s) recherchée(s)</div></div>
+          <div class="comp-list checks"><div>🔎 Confirmer l’écran incurvé sur les photos intérieur</div><div>🔎 Vérifier les frais de mise à la route additionnels</div></div>
+          <a class="comp-cta" href="https://www.leboncoin.fr/ad/voitures/3332243991" target="_blank" rel="noopener noreferrer">Ouvrir sur leboncoin →</a>
+        </article><article class="comp-card">
+          <div class="comp-badge">🛣️ Plus faible kilométrage</div>
+          <a class="comp-title" href="https://www.lacentrale.fr/auto-occasion-annonce-69119944711.html" target="_blank" rel="noopener noreferrer">BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8</a>
+          <div class="comp-reason">Seulement 10 848 km au compteur</div>
+          <div class="comp-stats">
+            <span><strong>49 970 €</strong> <small>+71 € vs médiane</small></span>
+            <span>2025-01 · 10 848 km · <strong>6.8/10</strong></span>
+          </div>
+          <div class="comp-list pros"><div>✅ Très faible kilométrage (10 848 km)</div></div>
+          <div class="comp-list checks"><div>🔎 Mois exact de 1ère MEC non fourni par La Centrale</div></div>
+          <a class="comp-cta" href="https://www.lacentrale.fr/auto-occasion-annonce-69119944711.html" target="_blank" rel="noopener noreferrer">Ouvrir sur lacentrale →</a>
+        </article><article class="comp-card">
+          <div class="comp-badge">✨ Plus récente</div>
+          <a class="comp-title" href="https://www.leboncoin.fr/ad/voitures/3334807015" target="_blank" rel="noopener noreferrer">BMW Cab 420i 184 ch BVA8 M Sport</a>
+          <div class="comp-reason">1ère mise en circulation : 2026-04</div>
+          <div class="comp-stats">
+            <span><strong>47 284 €</strong> <small>-2 615 € vs médiane</small></span>
+            <span>2026-04 · 12 724 km · <strong>8.6/10</strong></span>
+          </div>
+          <div class="comp-list pros"><div>✅ 2 615 € sous la médiane (-5%)</div><div>✅ Très faible kilométrage (12 724 km)</div><div>✅ Garantie étendue / BMW mentionnée</div></div>
+          <div class="comp-list checks"><div>🔎 Vérifier l’historique d’entretien BMW et les options sur VIN</div></div>
+          <a class="comp-cta" href="https://www.leboncoin.fr/ad/voitures/3334807015" target="_blank" rel="noopener noreferrer">Ouvrir sur leboncoin →</a>
+        </article><article class="comp-card">
+          <div class="comp-badge">🎁 Mieux équipée</div>
+          <a class="comp-title" href="https://www.leboncoin.fr/ad/voitures/3296108812" target="_blank" rel="noopener noreferrer">BMW Cab 420i 184 ch BVA8 M Sport</a>
+          <div class="comp-reason">4 option(s) recherchée(s) détectée(s)</div>
+          <div class="comp-stats">
+            <span><strong>47 511 €</strong> <small>-2 388 € vs médiane</small></span>
+            <span>2026-02 · 14 300 km · <strong>8.9/10</strong></span>
+          </div>
+          <div class="comp-list pros"><div>✅ 2 388 € sous la médiane (-5%)</div><div>✅ Très faible kilométrage (14 300 km)</div><div>✅ Garantie étendue / BMW mentionnée</div></div>
+          <div class="comp-list checks"><div>🔎 Vérifier l’historique d’entretien BMW et les options sur VIN</div></div>
+          <a class="comp-cta" href="https://www.leboncoin.fr/ad/voitures/3296108812" target="_blank" rel="noopener noreferrer">Ouvrir sur leboncoin →</a>
+        </article>
+      </div>
+    </section>
 
     <div class="controls">
       <input type="search" id="search" placeholder="Rechercher (titre, motorisation, option, ville...)" />

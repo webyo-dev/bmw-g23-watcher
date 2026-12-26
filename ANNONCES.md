@@ -1,6 +1,6 @@
 # BMW Série 4 Cabriolet (G23) — Toutes les annonces
 
-> Mis à jour le **26/12/2026 18:54:29** (heure de Paris) · Critères : G23 Cabriolet · `>= 2023-10` · Pack M Sport · Noir · `< 50 000 €`
+> Mis à jour le **26/12/2026 19:26:25** (heure de Paris) · Critères : G23 Cabriolet · `>= 2023-10` · Pack M Sport · Noir · `< 50 000 €`
 
 | Indicateur | Valeur |
 | --- | --- |
@@ -12,6 +12,17 @@
 | **Kilométrage moyen** | 19 110 km |
 | **Score moyen** | 7.4/10 |
 | **Baisses détectées** | 0 |
+
+## Comparatif automatique — Meilleures affaires
+
+| Catégorie | Prix | 1ère MEC | Km | Score | Points forts | À vérifier | Annonce |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **🏆 Meilleur choix global** | **45 900 €** | 2024-09 | 19 795 km | **9.5/10** | 3 999 € sous la médiane (-8%) · Très faible kilométrage (19 795 km) · 3 option(s) recherchée(s) | Vérifier l’historique d’entretien BMW et les options sur VIN | [BMW Cab 420i 184 ch BVA8 M Sport](https://www.leboncoin.fr/ad/voitures/3288544440) |
+| **💎 Meilleur rapport prix / km** | **42 990 €** | 2024-05 | 21 000 km | **8.4/10** | 6 909 € sous la médiane (-14%) · Garantie étendue / BMW mentionnée · 2 option(s) recherchée(s) | Confirmer l’écran incurvé sur les photos intérieur · Vérifier les frais de mise à la route additionnels | [BMW SERIE 4 G23 420i 2.0 184 cv M Sport - Garantie 2029 - Pack carbone - Caméra 360 - Attelage électrique](https://www.leboncoin.fr/ad/voitures/3332243991) |
+| **💰 Prix le plus bas** | **42 990 €** | 2024-05 | 21 000 km | **8.4/10** | 6 909 € sous la médiane (-14%) · Garantie étendue / BMW mentionnée · 2 option(s) recherchée(s) | Confirmer l’écran incurvé sur les photos intérieur · Vérifier les frais de mise à la route additionnels | [BMW SERIE 4 G23 420i 2.0 184 cv M Sport - Garantie 2029 - Pack carbone - Caméra 360 - Attelage électrique](https://www.leboncoin.fr/ad/voitures/3332243991) |
+| **🛣️ Plus faible kilométrage** | **49 970 €** | 2025-01 | 10 848 km | **6.8/10** | Très faible kilométrage (10 848 km) | Mois exact de 1ère MEC non fourni par La Centrale | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69119944711.html) |
+| **✨ Plus récente** | **47 284 €** | 2026-04 | 12 724 km | **8.6/10** | 2 615 € sous la médiane (-5%) · Très faible kilométrage (12 724 km) · Garantie étendue / BMW mentionnée | Vérifier l’historique d’entretien BMW et les options sur VIN | [BMW Cab 420i 184 ch BVA8 M Sport](https://www.leboncoin.fr/ad/voitures/3334807015) |
+| **🎁 Mieux équipée** | **47 511 €** | 2026-02 | 14 300 km | **8.9/10** | 2 388 € sous la médiane (-5%) · Très faible kilométrage (14 300 km) · Garantie étendue / BMW mentionnée | Vérifier l’historique d’entretien BMW et les options sur VIN | [BMW Cab 420i 184 ch BVA8 M Sport](https://www.leboncoin.fr/ad/voitures/3296108812) |
 
 ## Annonces éligibles (triées par score)
 
