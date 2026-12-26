@@ -15,9 +15,17 @@ import { runIngestionCycle } from '../src/watcher-service.js';
 import { dispatchAlert } from '../src/notifiers/index.js';
 import { fetchWithRetry } from '../src/utils/http.js';
 
-const searchConfig = JSON.parse(
+const rawSearchConfig = JSON.parse(
   fs.readFileSync(path.resolve(process.cwd(), 'config/search.json'), 'utf8')
 );
+const searchConfig = {
+  ...rawSearchConfig,
+  budget: {
+    ...rawSearchConfig.budget,
+    maxPriceExclusive: 50000,
+    priceToleranceEur: 0
+  }
+};
 
 test('normalizeFirstRegistration gère plusieurs formats de date', () => {
   assert.equal(normalizeFirstRegistration('2023-10'), '2023-10');

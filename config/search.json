@@ -9,7 +9,7 @@
   },
   "budget": {
     "currency": "EUR",
-    "maxPriceExclusive": 50000,
+    "maxPriceExclusive": 48000,
     "priceToleranceEur": 0,
     "overBudgetWatchCeilingEur": 58000,
     "minPriceDropAlertEur": 500,
