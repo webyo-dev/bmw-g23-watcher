@@ -1,0 +1,151 @@
+{
+  "target": {
+    "brand": "BMW",
+    "series": "Série 4",
+    "bodyType": "Cabriolet",
+    "chassisCode": "G23",
+    "minFirstRegistration": "2023-10",
+    "requiredFeature": "BMW Curved Display (iDrive 8 / 8.5)"
+  },
+  "budget": {
+    "currency": "EUR",
+    "maxPriceExclusive": 50000,
+    "priceToleranceEur": 0,
+    "overBudgetWatchCeilingEur": 58000,
+    "minPriceDropAlertEur": 500,
+    "minValidPriceEur": 20000
+  },
+  "rules": {
+    "requiredModelTokens": [
+      "serie 4",
+      "série 4",
+      "4er",
+      "420i",
+      "420d",
+      "430i",
+      "430d",
+      "m440i",
+      "m440d",
+      "g23"
+    ],
+    "requiredCabrioletPatterns": [
+      "\\bcabriolet\\b",
+      "\\bcabrio\\b",
+      "\\bcab\\b",
+      "\\bconvertible\\b",
+      "\\bd[eé]capotable\\b",
+      "\\bg23\\b"
+    ],
+    "excludedChassisAndBodyPatterns": [
+      "\\bgran[\\s-]?coup[eé]\\b",
+      "\\bcoup[eé]\\b",
+      "\\bg22\\b",
+      "\\bg26\\b",
+      "\\bf33\\b",
+      "\\bf32\\b",
+      "\\bf36\\b",
+      "\\bf83\\b",
+      "\\bg83\\b",
+      "\\bm4\\b",
+      "\\be93\\b",
+      "\\bi4\\b"
+    ],
+    "excludedConditionPatterns": [
+      "\\baccident[eé]e?\\b",
+      "\\b[eé]pave\\b",
+      "\\bexport\\b",
+      "\\br[eé]serv[eé]\\s+aux\\s+professionnels\\b",
+      "\\bhs\\b",
+      "\\bmoteur\\s+hs\\b",
+      "\\bnon\\s+roulante?\\b",
+      "\\bchoc\\s+avant\\b",
+      "\\bv[eé]hicule\\s+endommag[eé]\\b",
+      "\\bunfallwagen\\b",
+      "\\bmotorschaden\\b"
+    ],
+    "requiredTrimPatterns": [
+      "\\bpack\\s+m[\\s-]?sport\\b",
+      "\\bm[\\s-]?sport\\s*(pro|paket|package)?\\b",
+      "\\bfinition\\s+m[\\s-]?sport\\b"
+    ],
+    "excludedTrimPatterns": [
+      "\\bfinition\\s+(lounge|business|luxury|sport)\\b",
+      "\\b(lounge|business\\s+design|luxury\\s+line|luxury)\\b"
+    ],
+    "falsePositiveTrimOnlyPatterns": [
+      "\\bvolant\\s+m(\\s+sport)?\\b",
+      "\\bjantes\\s+m(\\s+sport)?\\b",
+      "\\b[eé]triers\\s+m(\\s+sport)?\\b",
+      "\\btapis\\s+m(\\s+sport)?\\b"
+    ],
+    "acceptedExteriorBlackPatterns": [
+      "\\bsaphirschwarz\\b",
+      "\\bblack\\s+sapphire\\b",
+      "\\bnoir\\s+saphir\\b",
+      "\\bjet\\s+black\\b",
+      "\\bschwarz\\s+uni\\b",
+      "\\b475\\b",
+      "\\bschwarz\\b",
+      "\\bblack\\b",
+      "\\bnoire?\\b"
+    ],
+    "excludedExteriorColorPatterns": [
+      "\\bdravit\\s*grau\\b",
+      "\\bdravit\\s*grey\\b",
+      "\\bgris\\s+dravit\\b",
+      "\\bbrooklyn\\s*(grau|grey|gris)\\b",
+      "\\bskyscraper\\s*(grau|grey|gris)\\b",
+      "\\btansanit\\s*blau\\b",
+      "\\btanzanite\\s*blue\\b",
+      "\\bbleu\\s+tanzanite\\b",
+      "\\bportimao\\s*(blau|blue|bleu)\\b",
+      "\\bsanremo\\s*(gr[uü]n|green|vert)\\b",
+      "\\baventurin\\s*(rot|red|rouge)\\b",
+      "\\bmineral\\s*(weiss|white|blanc)\\b",
+      "\\balpin\\s*(weiss|white|blanc)\\b",
+      "\\bcarbonschwarz\\b",
+      "\\bcarbon\\s+black\\b",
+      "\\bnoir\\s+carbone\\b",
+      "\\bgris\\s+fonc[eé]\\b",
+      "\\bgris\\s+anthracite\\b",
+      "\\banthracite\\b",
+      "\\bbleu\\s+nuit\\b",
+      "\\bbleu\\s+marine\\b"
+    ],
+    "excludedCurvedDisplayAntiPatterns": [
+      "\\bidrive\\s*7\\b",
+      "\\bos\\s*7\\b",
+      "\\blive\\s+cockpit\\s+professional\\s+id7\\b",
+      "\\bsans\\s+[eé]cran\\s+incurv[eé]\\b",
+      "\\bcompteurs?\\s+aiguilles\\b"
+    ],
+    "curvedDisplayPositivePatterns": [
+      "\\bcurved\\s+display\\b",
+      "\\b[eé]cran\\s+incurv[eé]\\b",
+      "\\bdalle\\s+incurv[eé]e\\b",
+      "\\bidrive\\s*8(\\.5)?\\b",
+      "\\bos\\s*8(\\.5)?\\b",
+      "\\bwidescreen\\b"
+    ]
+  },
+  "scoring": {
+    "baseScore": 5.0,
+    "curvedDisplayConfirmedBonus": 1.5,
+    "mSportProBonus": 0.5,
+    "lowMileageThresholdKm": 25000,
+    "lowMileageBonus": 1.0,
+    "highMileageThresholdKm": 60000,
+    "highMileagePenalty": -1.0,
+    "belowMedianPrice5PctBonus": 1.0,
+    "belowMedianPrice10PctBonus": 2.0,
+    "desirableOptions": [
+      { "label": "Chauffage de nuque (Air Collar)", "pattern": "chauffe[\\s-]nuque|air\\s*collar|nackenw[aä]rmer", "bonus": 0.5 },
+      { "label": "Harman Kardon", "pattern": "harman[\\s-]?kardon", "bonus": 0.5 },
+      { "label": "Affichage tête haute (HUD)", "pattern": "t[eê]te\\s+haute|\\bhud\\b|head[\\s-]up", "bonus": 0.5 },
+      { "label": "Filet anti-remous", "pattern": "anti[\\s-]remous|windschott|coupe[\\s-]vent", "bonus": 0.3 },
+      { "label": "Freins M Sport / Pack M Sport Pro", "pattern": "freins\\s+m\\s+sport|m\\s+sport\\s+pro|shadow\\s*line\\s+[eé]tendu", "bonus": 0.4 },
+      { "label": "Caméra 360 / Park Assist Plus", "pattern": "cam[eé]ra\\s*360|park\\s*assist\\s*plus|surround\\s*view", "bonus": 0.3 },
+      { "label": "Accès Confort / Sièges chauffants", "pattern": "acc[eè]s\\s+confort|si[eè]ges?\\s+chauffants?|sitzheizung", "bonus": 0.3 }
+    ]
+  }
+}

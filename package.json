@@ -1,0 +1,25 @@
+{
+  "name": "bmw-g23-watcher",
+  "version": "1.0.0",
+  "description": "Outil de veille automobile ultra-ciblé pour BMW Série 4 Cabriolet (G23, >= 10/2023, Pack M Sport, Noir, < 50 000 €)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "backfill": "node --no-warnings=ExperimentalWarning src/index.js --backfill --months=6",
+    "watch": "node --no-warnings=ExperimentalWarning src/index.js --watch",
+    "stats": "node --no-warnings=ExperimentalWarning src/index.js --stats",
+    "test": "node --no-warnings=ExperimentalWarning --test tests/*.test.js"
+  },
+  "keywords": [
+    "bmw",
+    "g23",
+    "serie-4-cabriolet",
+    "automotive-watch",
+    "sqlite",
+    "nodejs"
+  ],
+  "author": "Senior Backend Engineer",
+  "license": "MIT"
+}

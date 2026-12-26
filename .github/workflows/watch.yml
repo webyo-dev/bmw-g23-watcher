@@ -1,0 +1,61 @@
+name: BMW G23 Watcher
+
+on:
+  schedule:
+    # 08:15 et 18:15 UTC = 09:15 et 19:15 Europe/Paris en hiver (10:15 / 20:15 en été),
+    # soit juste après le Schedule Apify de 09:00 et 19:00 Europe/Paris.
+    - cron: '15 8,18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bmw-g23-watcher
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run backfill (first run) or watch
+        env:
+          NODE_ENV: production
+          LOG_LEVEL: info
+          SQLITE_DB_PATH: ./data/bmw-g23-watcher.sqlite
+          SEARCH_CONFIG_PATH: ./config/search.json
+          ACTIVE_PROVIDERS: apify
+          APIFY_API_TOKEN: ${{ secrets.APIFY_API_TOKEN }}
+          APIFY_ACTOR_ID: clearpath~leboncoin-api,memo23~lacentrale-scraper,ivanvs~autoscout-scraper
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ ! -f "./data/bmw-g23-watcher.sqlite" ]; then
+            echo "Première exécution : lancement du backfill initial (0 alerte)..."
+            npm run backfill
+          else
+            echo "Base SQLite existante : lancement du cycle watch..."
+            npm run watch
+          fi
+
+      - name: Persist SQLite database
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f data/bmw-g23-watcher.sqlite
+          if git diff --cached --quiet; then
+            echo "Aucune modification de la base SQLite."
+          else
+            git commit -m "chore: update SQLite state [skip ci]"
+            git push
+          fi
