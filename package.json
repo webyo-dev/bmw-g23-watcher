@@ -10,6 +10,7 @@
     "backfill": "node --no-warnings=ExperimentalWarning src/index.js --backfill --months=6",
     "watch": "node --no-warnings=ExperimentalWarning src/index.js --watch",
     "stats": "node --no-warnings=ExperimentalWarning src/index.js --stats",
+    "export": "node --no-warnings=ExperimentalWarning src/export-report.js",
     "test": "node --no-warnings=ExperimentalWarning --test tests/*.test.js"
   },
   "keywords": [

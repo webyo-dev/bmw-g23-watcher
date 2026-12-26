@@ -335,9 +335,22 @@ export function createListingsRepository(db) {
     };
   }
 
+  /**
+   * Retourne toutes les annonces enregistrées avec `parsedOptions` décodé.
+   *
+   * @returns {Array<object>}
+   */
+  function getAllListings() {
+    return listAllListingsStmt.all().map((row) => ({
+      ...row,
+      parsedOptions: parseMatchedOptions(row.matched_options)
+    }));
+  }
+
   return {
     findByExternalId,
     findById,
+    getAllListings,
     insertListing,
     updateListing,
     getPriceHistory,

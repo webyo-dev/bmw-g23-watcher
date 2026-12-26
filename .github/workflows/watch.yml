@@ -48,14 +48,21 @@ jobs:
             npm run watch
           fi
 
-      - name: Persist SQLite database
+      - name: Generate HTML dashboard & Markdown report
+        env:
+          SQLITE_DB_PATH: ./data/bmw-g23-watcher.sqlite
+          SEARCH_CONFIG_PATH: ./config/search.json
+        run: npm run export
+
+      - name: Persist SQLite database and reports
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f data/bmw-g23-watcher.sqlite
+          git pull --rebase origin main || true
+          git add -f data/bmw-g23-watcher.sqlite data/annonces.html ANNONCES.md
           if git diff --cached --quiet; then
-            echo "Aucune modification de la base SQLite."
+            echo "Aucune modification à sauvegarder."
           else
-            git commit -m "chore: update SQLite state [skip ci]"
+            git commit -m "chore: update SQLite state & reports [skip ci]"
             git push
           fi
