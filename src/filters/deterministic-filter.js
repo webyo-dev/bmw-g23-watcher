@@ -254,6 +254,21 @@ export function applyDeterministicFilter(listing, searchConfig) {
     }
   }
 
+  // 8b. Filtre jantes 19" (mode malin : rejette 17"/18" confirmées, conserve 19" confirmées et non précisées)
+  const wheel19Regexes = compilePatterns(rules.accepted19InchWheelPatterns);
+  const wheelExcludedRegexes = compilePatterns(rules.excludedWheelPatterns);
+  const has19InchWheels = wheel19Regexes.some((rx) => rx.test(fullText));
+  const hasExcludedWheels = wheelExcludedRegexes.some((rx) => rx.test(fullText));
+  const wheelStatus = has19InchWheels
+    ? '19_confirmed'
+    : hasExcludedWheels
+      ? 'excluded_17_18'
+      : 'unknown';
+
+  if (wheelStatus === 'excluded_17_18') {
+    reasons.push('JANTES_17_OU_18_EXCLUES');
+  }
+
   const isVehicleEligible = reasons.length === 0;
 
   // 9. Validation stricte du budget (< 50 000 € + tolérance 0 par défaut)
@@ -304,6 +319,7 @@ export function applyDeterministicFilter(listing, searchConfig) {
       engine,
       curvedDisplayMentioned,
       mSportProMentioned,
+      wheelStatus,
       desirableOptions
     }
   };

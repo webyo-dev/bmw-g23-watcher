@@ -77,6 +77,7 @@ export async function processCandidate({
       overBudgetWatch: true,
       curvedDisplayMentioned: deterministic.extracted.curvedDisplayMentioned,
       mSportProMentioned: deterministic.extracted.mSportProMentioned,
+      wheelStatus: deterministic.extracted.wheelStatus,
       desirableOptions: deterministic.extracted.desirableOptions
     };
 
@@ -133,6 +134,7 @@ export async function processCandidate({
     overBudgetWatch: false,
     curvedDisplayMentioned: deterministic.extracted.curvedDisplayMentioned,
     mSportProMentioned: deterministic.extracted.mSportProMentioned,
+    wheelStatus: deterministic.extracted.wheelStatus,
     desirableOptions: deterministic.extracted.desirableOptions,
     llm: {
       enabled: llmResult.enabled,

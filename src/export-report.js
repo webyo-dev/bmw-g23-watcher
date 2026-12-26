@@ -77,7 +77,14 @@ function analyzeListingStrengths(row, medianPrice) {
     pros.push(`${opts.length} option(s) recherchée(s)`);
   }
 
+  if (row.parsedOptions?.wheelStatus === '19_confirmed') {
+    pros.push('Jantes 19" confirmées');
+  }
+
   // Points de vérification automatiques utiles avant appel vendeur
+  if (row.parsedOptions?.wheelStatus !== '19_confirmed') {
+    checks.push('Vérifier sur photo si jantes 19" (taille non précisée)');
+  }
   if (String(row.first_registration || '').startsWith('2023')) {
     checks.push('Vérifier sur photo le BMW Curved Display (iDrive 8)');
   }
@@ -394,6 +401,7 @@ function buildHtmlDashboard({
       engine: row.engine || 'N/C',
       color: row.color || 'Noir',
       score: Number(row.score || 0),
+      wheelStatus: row.parsedOptions?.wheelStatus || 'unknown',
       options: row.parsedOptions?.desirableOptions || [],
       publishedAt: row.published_at || row.first_seen_at
     })),
@@ -410,6 +418,7 @@ function buildHtmlDashboard({
       engine: row.engine || 'N/C',
       color: row.color || 'Noir',
       score: Number(row.score || 0),
+      wheelStatus: row.parsedOptions?.wheelStatus || 'unknown',
       options: row.parsedOptions?.desirableOptions || [],
       publishedAt: row.published_at || row.first_seen_at
     }))
@@ -707,6 +716,7 @@ function buildHtmlDashboard({
       <button class="pill active" data-source="all">Toutes</button>
       ${sources.map((src) => `<button class="pill" data-source="${escapeHtml(src)}">${escapeHtml(src)}</button>`).join('')}
       <button class="pill" id="dropOnly">📉 Baisses</button>
+      <button class="pill" id="wheels19Only">🛞 19" confirmées</button>
     </div>
 
     <div class="count-line" id="countLine"></div>
@@ -726,6 +736,7 @@ function buildHtmlDashboard({
 
     let activeSource = 'all';
     let onlyDrops = false;
+    let onlyWheels19 = false;
 
     function renderCard(item) {
       const scoreClass = item.score >= 8 ? 'score' : 'score mid';
@@ -738,8 +749,11 @@ function buildHtmlDashboard({
       const dropBadge = item.priceDrop < 0
         ? '<span class="drop">📉 ' + esc(eur(item.priceDrop)) + '</span>'
         : '';
-      const opts = (item.options || []).slice(0, 5)
-        .map((o) => '<span class="opt">' + esc(o) + '</span>')
+      const wheelBadge = item.wheelStatus === '19_confirmed'
+        ? '<span class="opt" style="background:rgba(16,185,129,0.16);border-color:rgba(16,185,129,0.38);color:#6ee7b7;">🛞 Jantes 19"</span>'
+        : '<span class="opt" style="background:rgba(245,158,11,0.14);border-color:rgba(245,158,11,0.34);color:#fcd34d;">🛞 Jantes à vérifier</span>';
+      const opts = [wheelBadge].concat((item.options || []).filter((o) => !o.toLowerCase().includes('jantes 19')).slice(0, 4)
+        .map((o) => '<span class="opt">' + esc(o) + '</span>'))
         .join('');
 
       return '<article class="card">'
@@ -770,6 +784,7 @@ function buildHtmlDashboard({
       let list = DATA.eligible.filter((item) => {
         if (activeSource !== 'all' && item.source !== activeSource) return false;
         if (onlyDrops && item.priceDrop >= 0) return false;
+        if (onlyWheels19 && item.wheelStatus !== '19_confirmed') return false;
         if (!q) return true;
         const hay = (item.title + ' ' + item.engine + ' ' + item.source + ' ' + (item.options || []).join(' ')).toLowerCase();
         return hay.includes(q);
@@ -807,6 +822,11 @@ function buildHtmlDashboard({
     document.getElementById('dropOnly').addEventListener('click', (e) => {
       onlyDrops = !onlyDrops;
       e.currentTarget.classList.toggle('active', onlyDrops);
+      render();
+    });
+    document.getElementById('wheels19Only').addEventListener('click', (e) => {
+      onlyWheels19 = !onlyWheels19;
+      e.currentTarget.classList.toggle('active', onlyWheels19);
       render();
     });
 
