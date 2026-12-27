@@ -405,6 +405,7 @@ function buildHtmlDashboard({
     medianPrice: baseline.medianPrice,
     maxAllowedExclusive,
     eligible: eligibleListings.map((row) => ({
+      key: `${row.source}:${row.external_id}`,
       id: row.id,
       source: row.source,
       url: row.url,
@@ -423,6 +424,7 @@ function buildHtmlDashboard({
       publishedAt: row.published_at || row.first_seen_at
     })),
     watched: watchedListings.map((row) => ({
+      key: `${row.source}:${row.external_id}`,
       id: row.id,
       source: row.source,
       url: row.url,
@@ -648,6 +650,51 @@ function buildHtmlDashboard({
       border-radius: 8px;
     }
     .cta:hover { background: #2577e6; }
+    .card.status-approved { border-color: rgba(16, 185, 129, 0.7); box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25); }
+    .card.status-saved { border-color: rgba(245, 158, 11, 0.55); }
+    .card.status-hidden { opacity: 0.55; }
+    .triage-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .triage-spacer { flex: 1; }
+    .triage-io {
+      background: transparent;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .triage-io:hover { color: var(--text); border-color: var(--accent); }
+    .card-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .act-btn {
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .act-btn:hover { color: var(--text); border-color: var(--accent); }
+    .act-btn.active-approved { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.6); }
+    .act-btn.active-saved { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border-color: rgba(245, 158, 11, 0.6); }
+    .act-btn.active-hidden { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: rgba(239, 68, 68, 0.6); }
     section h2 { font-size: 1.15rem; margin: 28px 0 12px; }
     .comparator {
       margin: 8px 0 24px;
@@ -741,6 +788,18 @@ function buildHtmlDashboard({
 
     ${comparatorHtml}
 
+    <div class="triage-bar">
+      <button class="pill active" data-triage="active">Actives (<span id="cntActive">0</span>)</button>
+      <button class="pill" data-triage="approved">⭐ Validées (<span id="cntApproved">0</span>)</button>
+      <button class="pill" data-triage="saved">⏸️ De côté (<span id="cntSaved">0</span>)</button>
+      <button class="pill" data-triage="pending">À trier (<span id="cntPending">0</span>)</button>
+      <button class="pill" data-triage="hidden">🗑️ Masquées (<span id="cntHidden">0</span>)</button>
+      <span class="triage-spacer"></span>
+      <button class="triage-io" id="exportTriage" title="Exporter mes choix en JSON">⬇ Export</button>
+      <button class="triage-io" id="importTriage" title="Importer un fichier de choix JSON">⬆ Import</button>
+      <input type="file" id="importTriageFile" accept="application/json" style="display:none;" />
+    </div>
+
     <div class="controls">
       <input type="search" id="search" placeholder="Rechercher (titre, motorisation, option, ville...)" />
       <select id="sort">
@@ -776,6 +835,28 @@ function buildHtmlDashboard({
     const km = (n) => typeof n === 'number' ? Math.round(n).toLocaleString('fr-FR') + ' km' : 'N/C';
     const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
+    const TRIAGE_STORAGE_KEY = 'bmw_g23_triage_v1';
+    let triageMap = {};
+    try {
+      triageMap = JSON.parse(localStorage.getItem(TRIAGE_STORAGE_KEY) || '{}') || {};
+    } catch {
+      triageMap = {};
+    }
+    const saveTriage = () => {
+      try { localStorage.setItem(TRIAGE_STORAGE_KEY, JSON.stringify(triageMap)); } catch {}
+    };
+    const getStatus = (key) => triageMap[key] || '';
+    const toggleStatus = (key, target) => {
+      if (triageMap[key] === target) {
+        delete triageMap[key];
+      } else {
+        triageMap[key] = target;
+      }
+      saveTriage();
+      render();
+    };
+
+    let activeTriage = 'active';
     let activeSource = 'all';
     let onlyDrops = false;
     let onlyWheels19 = false;
@@ -813,7 +894,11 @@ function buildHtmlDashboard({
         .map((o) => '<span class="opt">' + esc(o) + '</span>'))
         .join('');
 
-      return '<article class="card">'
+      const st = getStatus(item.key);
+      const stClass = st ? ' status-' + st : '';
+      const keyAttr = esc(item.key);
+
+      return '<article class="card' + stClass + '">'
         + '<div class="card-top">'
         +   '<span class="source-tag">' + esc(item.source) + '</span>'
         +   '<span class="' + scoreClass + '">' + item.score.toFixed(1) + '/10</span>'
@@ -830,6 +915,11 @@ function buildHtmlDashboard({
         +   '<div>Moteur<strong>' + esc(item.engine) + '</strong></div>'
         + '</div>'
         + (opts ? '<div class="options">' + opts + '</div>' : '')
+        + '<div class="card-actions">'
+        +   '<button type="button" class="act-btn' + (st === 'approved' ? ' active-approved' : '') + '" data-key="' + keyAttr + '" data-action="approved">⭐ Valider</button>'
+        +   '<button type="button" class="act-btn' + (st === 'saved' ? ' active-saved' : '') + '" data-key="' + keyAttr + '" data-action="saved">⏸️ De côté</button>'
+        +   '<button type="button" class="act-btn' + (st === 'hidden' ? ' active-hidden' : '') + '" data-key="' + keyAttr + '" data-action="hidden">' + (st === 'hidden' ? '↩ Restaurer' : '🗑️ Masquer') + '</button>'
+        + '</div>'
         + '<a class="cta" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">Voir l’annonce →</a>'
         + '</article>';
     }
@@ -838,7 +928,27 @@ function buildHtmlDashboard({
       const q = document.getElementById('search').value.trim().toLowerCase();
       const sort = document.getElementById('sort').value;
 
+      let cntApproved = 0, cntSaved = 0, cntHidden = 0, cntPending = 0;
+      for (const item of DATA.eligible) {
+        const s = getStatus(item.key);
+        if (s === 'approved') cntApproved++;
+        else if (s === 'saved') cntSaved++;
+        else if (s === 'hidden') cntHidden++;
+        else cntPending++;
+      }
+      document.getElementById('cntActive').textContent = String(DATA.eligible.length - cntHidden);
+      document.getElementById('cntApproved').textContent = String(cntApproved);
+      document.getElementById('cntSaved').textContent = String(cntSaved);
+      document.getElementById('cntPending').textContent = String(cntPending);
+      document.getElementById('cntHidden').textContent = String(cntHidden);
+
       let list = DATA.eligible.filter((item) => {
+        const st = getStatus(item.key);
+        if (activeTriage === 'active' && st === 'hidden') return false;
+        if (activeTriage === 'approved' && st !== 'approved') return false;
+        if (activeTriage === 'saved' && st !== 'saved') return false;
+        if (activeTriage === 'pending' && st !== '') return false;
+        if (activeTriage === 'hidden' && st !== 'hidden') return false;
         if (activeSource !== 'all' && item.source !== activeSource) return false;
         if (onlyDrops && item.priceDrop >= 0) return false;
         if (onlyWheels19 && item.wheelStatus !== '19_confirmed') return false;
@@ -866,6 +976,50 @@ function buildHtmlDashboard({
         document.getElementById('watchedGrid').innerHTML = DATA.watched.map(renderCard).join('');
       }
     }
+
+    document.querySelectorAll('.pill[data-triage]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.pill[data-triage]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeTriage = btn.dataset.triage;
+        render();
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('.act-btn[data-key][data-action]');
+      if (!btn) return;
+      toggleStatus(btn.dataset.key, btn.dataset.action);
+    });
+
+    document.getElementById('exportTriage').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(triageMap, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'bmw-g23-selection.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    document.getElementById('importTriage').addEventListener('click', () => {
+      document.getElementById('importTriageFile').click();
+    });
+    document.getElementById('importTriageFile').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            triageMap = parsed;
+            saveTriage();
+            render();
+          }
+        } catch {}
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
 
     document.getElementById('search').addEventListener('input', render);
     document.getElementById('sort').addEventListener('change', render);
