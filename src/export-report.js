@@ -695,6 +695,170 @@ function buildHtmlDashboard({
     .act-btn.active-approved { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.6); }
     .act-btn.active-saved { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border-color: rgba(245, 158, 11, 0.6); }
     .act-btn.active-hidden { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: rgba(239, 68, 68, 0.6); }
+    .card-tools {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .tool-btn {
+      background: #182133;
+      color: #c7d6ec;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tool-btn:hover { border-color: var(--accent); color: #fff; }
+    .tool-btn.active-compare { background: rgba(59, 130, 246, 0.25); color: #bfdbfe; border-color: rgba(59, 130, 246, 0.7); }
+    .opt.hist-ok { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+    .opt.hist-warn { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; }
+    .opt.hist-bad { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    .compare-bar {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      background: #101827;
+      border: 1px solid rgba(59, 130, 246, 0.55);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      border-radius: 999px;
+      padding: 10px 16px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      z-index: 900;
+      font-size: 0.86rem;
+    }
+    .compare-bar.show { display: flex; }
+    .compare-bar button {
+      border: none;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .compare-bar .btn-go { background: var(--m-blue); color: #fff; }
+    .compare-bar .btn-go:hover { background: #2577e6; }
+    .compare-bar .btn-clear { background: #1f2b42; color: var(--muted); }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 14, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    }
+    .modal.wide { max-width: 1080px; }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-head h3 { font-size: 1.08rem; }
+    .modal-close {
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .form-section { margin-bottom: 16px; }
+    .form-section h4 { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 8px; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+    .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.86rem;
+      font-family: inherit;
+    }
+    .field textarea { min-height: 70px; resize: vertical; }
+    .check-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 8px;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .check-item input { accent-color: var(--m-blue); cursor: pointer; }
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .btn-save {
+      background: var(--green);
+      color: #062118;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-cancel {
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 14px;
+      cursor: pointer;
+    }
+    .cmp-scroll { overflow-x: auto; }
+    .cmp-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    .cmp-table th, .cmp-table td {
+      border: 1px solid var(--border);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .cmp-table th { background: #101725; color: var(--text); min-width: 190px; }
+    .cmp-table td.label-col { color: var(--muted); font-weight: 600; min-width: 150px; background: #0f1522; white-space: nowrap; }
+    .cmp-best { color: #34d399; font-weight: 700; }
+    .cmp-link { color: #60a5fa; text-decoration: none; font-weight: 600; }
+    .cmp-link:hover { text-decoration: underline; }
     section h2 { font-size: 1.15rem; margin: 28px 0 12px; }
     .comparator {
       margin: 8px 0 24px;
@@ -829,6 +993,122 @@ function buildHtmlDashboard({
     </section>
   </div>
 
+  <div class="compare-bar" id="compareBar">
+    <span id="compareCount">0 modèle(s)</span>
+    <button type="button" class="btn-go" id="openCompare">⚖️ Comparer côte à côte</button>
+    <button type="button" class="btn-clear" id="clearCompare">Vider</button>
+  </div>
+
+  <div class="modal-backdrop" id="detailsModal">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h3 id="detailsTitle">Fiche &amp; vérifications manuelles</h3>
+          <div style="font-size:0.78rem;color:var(--muted);" id="detailsSub"></div>
+        </div>
+        <button type="button" class="modal-close" id="closeDetails">✕</button>
+      </div>
+      <form id="detailsForm">
+        <input type="hidden" id="dKey" />
+        <div class="form-section">
+          <h4>Informations vérifiées</h4>
+          <div class="form-grid">
+            <div class="field">
+              <label for="dMec">1ère MEC exacte (ex: 2024-09)</label>
+              <input type="text" id="dMec" placeholder="YYYY-MM" />
+            </div>
+            <div class="field">
+              <label for="dLci">Statut LCI (Phase 2)</label>
+              <select id="dLci">
+                <option value="">Auto / À vérifier</option>
+                <option value="lci_confirmed">✅ LCI confirmé</option>
+                <option value="pre_lci">❌ Pré-LCI</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="dWheels">Jantes</label>
+              <select id="dWheels">
+                <option value="">Auto / À vérifier</option>
+                <option value="19_confirmed">✅ 19" confirmées</option>
+                <option value="18">❌ 18"</option>
+                <option value="17">❌ 17"</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="dColor">Couleur réelle</label>
+              <input type="text" id="dColor" placeholder="ex: Saphirschwarz 475" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h4>Rapport historique</h4>
+          <div class="form-grid">
+            <div class="field">
+              <label for="dHistStatus">Statut du rapport</label>
+              <select id="dHistStatus">
+                <option value="">Non vérifié</option>
+                <option value="clean">✅ Clean (RAS)</option>
+                <option value="warn">⚠️ À éclaircir</option>
+                <option value="issue">❌ Problème / Accident</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="dOwners">Propriétaires</label>
+              <select id="dOwners">
+                <option value="">N/C</option>
+                <option value="1">1ère main</option>
+                <option value="2">2 propriétaires</option>
+                <option value="3+">3+</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="dOrigin">Origine</label>
+              <select id="dOrigin">
+                <option value="">N/C</option>
+                <option value="FR">France</option>
+                <option value="DE">Allemagne (Import)</option>
+                <option value="BE">Belgique / EU</option>
+                <option value="OTHER">Autre</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="dHistUrl">Lien rapport (Histovec, CarVertical, Autoviza…)</label>
+              <input type="url" id="dHistUrl" placeholder="https://..." />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h4>Options vérifiées manuellement</h4>
+          <div class="check-grid" id="dOptionsGrid"></div>
+        </div>
+
+        <div class="form-section">
+          <h4>Notes personnelles</h4>
+          <div class="field">
+            <textarea id="dNotes" placeholder="Contact vendeur, négociation, entretien BMW, frais de mise à la route..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-foot">
+          <button type="button" class="btn-cancel" id="cancelDetails">Annuler</button>
+          <button type="submit" class="btn-save">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="compareModal">
+    <div class="modal wide">
+      <div class="modal-head">
+        <h3>⚖️ Comparatif côte à côte</h3>
+        <button type="button" class="modal-close" id="closeCompare">✕</button>
+      </div>
+      <div class="cmp-scroll" id="compareBody"></div>
+    </div>
+  </div>
+
   <script>
     const DATA = ${safeJsonForScript(payload)};
     const eur = (n) => typeof n === 'number' ? Math.round(n).toLocaleString('fr-FR') + ' €' : 'N/C';
@@ -836,16 +1116,60 @@ function buildHtmlDashboard({
     const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
     const TRIAGE_STORAGE_KEY = 'bmw_g23_triage_v1';
+    const DETAILS_STORAGE_KEY = 'bmw_g23_details_v1';
+    const MANUAL_OPTIONS_LIST = [
+      'BMW Curved Display / OS 8.5',
+      'Pack M Sport Pro',
+      'Chauffe-nuque (Air Collar)',
+      'Harman Kardon',
+      'Affichage tête haute (HUD)',
+      'Filet anti-remous',
+      'Caméra 360 / Park Assist Plus',
+      'Accès Confort',
+      'Sièges chauffants',
+      'Volant chauffant',
+      'Garantie BMW Premium Selection'
+    ];
     let triageMap = {};
+    let detailsMap = {};
+    let compareKeys = [];
     try {
       triageMap = JSON.parse(localStorage.getItem(TRIAGE_STORAGE_KEY) || '{}') || {};
-    } catch {
-      triageMap = {};
-    }
+    } catch { triageMap = {}; }
+    try {
+      detailsMap = JSON.parse(localStorage.getItem(DETAILS_STORAGE_KEY) || '{}') || {};
+    } catch { detailsMap = {}; }
     const saveTriage = () => {
       try { localStorage.setItem(TRIAGE_STORAGE_KEY, JSON.stringify(triageMap)); } catch {}
     };
+    const saveDetails = () => {
+      try { localStorage.setItem(DETAILS_STORAGE_KEY, JSON.stringify(detailsMap)); } catch {}
+    };
     const getStatus = (key) => triageMap[key] || '';
+    const getDetail = (key) => detailsMap[key] || {};
+    const allItemsByKey = () => {
+      const m = new Map();
+      for (const it of DATA.eligible) m.set(it.key, it);
+      for (const it of DATA.watched) m.set(it.key, it);
+      return m;
+    };
+    const effectiveWheels = (item) => {
+      const d = getDetail(item.key);
+      return d.wheels || item.wheelStatus || 'unknown';
+    };
+    const effectiveLci = (item) => {
+      const d = getDetail(item.key);
+      return d.lci || item.lciStatus || 'unknown';
+    };
+    const effectiveMec = (item) => {
+      const d = getDetail(item.key);
+      return d.mec || item.firstRegistration;
+    };
+    const mergedOptions = (item) => {
+      const d = getDetail(item.key);
+      const set = new Set([...(item.options || []), ...(Array.isArray(d.options) ? d.options : [])]);
+      return Array.from(set);
+    };
     const toggleStatus = (key, target) => {
       if (triageMap[key] === target) {
         delete triageMap[key];
@@ -884,19 +1208,34 @@ function buildHtmlDashboard({
       const dropBadge = item.priceDrop < 0
         ? '<span class="drop">📉 ' + esc(eur(item.priceDrop)) + '</span>'
         : '';
-      const lciBadge = item.lciStatus === 'lci_confirmed'
+      const d = getDetail(item.key);
+      const effLci = effectiveLci(item);
+      const effWheels = effectiveWheels(item);
+      const effMec = effectiveMec(item);
+      const lciBadge = effLci === 'lci_confirmed'
         ? '<span class="opt" style="background:rgba(59,130,246,0.18);border-color:rgba(59,130,246,0.42);color:#93c5fd;">✨ LCI</span>'
-        : '';
-      const wheelBadge = item.wheelStatus === '19_confirmed'
+        : (effLci === 'pre_lci'
+          ? '<span class="opt hist-bad">❌ Pré-LCI</span>'
+          : '');
+      const wheelBadge = effWheels === '19_confirmed'
         ? '<span class="opt" style="background:rgba(16,185,129,0.16);border-color:rgba(16,185,129,0.38);color:#6ee7b7;">🛞 Jantes 19"</span>'
-        : '<span class="opt" style="background:rgba(245,158,11,0.14);border-color:rgba(245,158,11,0.34);color:#fcd34d;">🛞 Jantes à vérifier</span>';
-      const opts = [lciBadge, wheelBadge].filter(Boolean).concat((item.options || []).filter((o) => !o.toLowerCase().includes('jantes 19')).slice(0, 4)
-        .map((o) => '<span class="opt">' + esc(o) + '</span>'))
-        .join('');
+        : (effWheels === '18' || effWheels === '17'
+          ? '<span class="opt hist-bad">🛞 Jantes ' + esc(effWheels) + '"</span>'
+          : '<span class="opt" style="background:rgba(245,158,11,0.14);border-color:rgba(245,158,11,0.34);color:#fcd34d;">🛞 Jantes à vérifier</span>');
+      let histBadge = '';
+      if (d.histStatus === 'clean') histBadge = '<span class="opt hist-ok">🧾 Hist. OK</span>';
+      else if (d.histStatus === 'warn') histBadge = '<span class="opt hist-warn">⚠️ Hist. à éclaircir</span>';
+      else if (d.histStatus === 'issue') histBadge = '<span class="opt hist-bad">❌ Hist. alerte</span>';
+      const opts = [lciBadge, wheelBadge, histBadge].filter(Boolean).concat(
+        mergedOptions(item).filter((o) => !o.toLowerCase().includes('jantes 19')).slice(0, 4)
+          .map((o) => '<span class="opt">' + esc(o) + '</span>')
+      ).join('');
 
       const st = getStatus(item.key);
       const stClass = st ? ' status-' + st : '';
       const keyAttr = esc(item.key);
+      const isCompared = compareKeys.includes(item.key);
+      const hasCustom = Boolean(d.mec || d.lci || d.wheels || d.histStatus || d.histUrl || d.notes || (d.options && d.options.length));
 
       return '<article class="card' + stClass + '">'
         + '<div class="card-top">'
@@ -910,15 +1249,21 @@ function buildHtmlDashboard({
         +   (deltaTxt ? '<span class="delta">' + esc(deltaTxt) + '</span>' : '')
         + '</div>'
         + '<div class="meta">'
-        +   '<div>1ère MEC<strong>' + esc(item.firstRegistration) + '</strong></div>'
+        +   '<div>1ère MEC<strong>' + esc(effMec) + '</strong></div>'
         +   '<div>Kilométrage<strong>' + esc(km(item.mileage)) + '</strong></div>'
         +   '<div>Moteur<strong>' + esc(item.engine) + '</strong></div>'
         + '</div>'
         + (opts ? '<div class="options">' + opts + '</div>' : '')
+        + (d.histUrl ? '<div style="font-size:0.78rem;"><a class="cmp-link" href="' + esc(d.histUrl) + '" target="_blank" rel="noopener noreferrer">🧾 Ouvrir le rapport historique →</a></div>' : '')
+        + (d.notes ? '<div style="font-size:0.78rem;color:var(--muted);font-style:italic;">' + esc(d.notes.slice(0, 120)) + '</div>' : '')
         + '<div class="card-actions">'
         +   '<button type="button" class="act-btn' + (st === 'approved' ? ' active-approved' : '') + '" data-key="' + keyAttr + '" data-action="approved">⭐ Valider</button>'
         +   '<button type="button" class="act-btn' + (st === 'saved' ? ' active-saved' : '') + '" data-key="' + keyAttr + '" data-action="saved">⏸️ De côté</button>'
         +   '<button type="button" class="act-btn' + (st === 'hidden' ? ' active-hidden' : '') + '" data-key="' + keyAttr + '" data-action="hidden">' + (st === 'hidden' ? '↩ Restaurer' : '🗑️ Masquer') + '</button>'
+        + '</div>'
+        + '<div class="card-tools">'
+        +   '<button type="button" class="tool-btn" data-edit-key="' + keyAttr + '">📝 Fiche / Options' + (hasCustom ? ' •' : '') + '</button>'
+        +   '<button type="button" class="tool-btn' + (isCompared ? ' active-compare' : '') + '" data-compare-key="' + keyAttr + '">' + (isCompared ? '✓ Comparé' : '⚖️ Comparer') + '</button>'
         + '</div>'
         + '<a class="cta" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">Voir l’annonce →</a>'
         + '</article>';
@@ -951,7 +1296,7 @@ function buildHtmlDashboard({
         if (activeTriage === 'hidden' && st !== 'hidden') return false;
         if (activeSource !== 'all' && item.source !== activeSource) return false;
         if (onlyDrops && item.priceDrop >= 0) return false;
-        if (onlyWheels19 && item.wheelStatus !== '19_confirmed') return false;
+        if (onlyWheels19 && effectiveWheels(item) !== '19_confirmed') return false;
         if (item.price > maxPriceFilter) return false;
         if (!q) return true;
         const hay = (item.title + ' ' + item.engine + ' ' + item.source + ' ' + (item.options || []).join(' ')).toLowerCase();
@@ -975,6 +1320,91 @@ function buildHtmlDashboard({
         document.getElementById('watchedSection').style.display = 'block';
         document.getElementById('watchedGrid').innerHTML = DATA.watched.map(renderCard).join('');
       }
+
+      const cmpBar = document.getElementById('compareBar');
+      cmpBar.classList.toggle('show', compareKeys.length > 0);
+      document.getElementById('compareCount').textContent = compareKeys.length + ' / 4 modèle(s) sélectionné(s)';
+    }
+
+    const dOptionsGrid = document.getElementById('dOptionsGrid');
+    dOptionsGrid.innerHTML = MANUAL_OPTIONS_LIST.map((opt) =>
+      '<label class="check-item"><input type="checkbox" value="' + esc(opt) + '" /> ' + esc(opt) + '</label>'
+    ).join('');
+
+    function openDetailsModal(key) {
+      const item = allItemsByKey().get(key);
+      if (!item) return;
+      const d = getDetail(key);
+      document.getElementById('dKey').value = key;
+      document.getElementById('detailsTitle').textContent = item.title;
+      document.getElementById('detailsSub').textContent = eur(item.price) + ' · ' + km(item.mileage) + ' · ' + item.source;
+      document.getElementById('dMec').value = d.mec || '';
+      document.getElementById('dLci').value = d.lci || '';
+      document.getElementById('dWheels').value = d.wheels || '';
+      document.getElementById('dColor').value = d.color || '';
+      document.getElementById('dHistStatus').value = d.histStatus || '';
+      document.getElementById('dOwners').value = d.owners || '';
+      document.getElementById('dOrigin').value = d.origin || '';
+      document.getElementById('dHistUrl').value = d.histUrl || '';
+      document.getElementById('dNotes').value = d.notes || '';
+      const activeOpts = new Set(Array.isArray(d.options) ? d.options : []);
+      dOptionsGrid.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+        cb.checked = activeOpts.has(cb.value);
+      });
+      document.getElementById('detailsModal').classList.add('open');
+    }
+
+    function openCompareModal() {
+      const map = allItemsByKey();
+      const selected = compareKeys.map((k) => map.get(k)).filter(Boolean);
+      if (selected.length === 0) return;
+
+      const minPrice = Math.min(...selected.map((i) => i.price));
+      const kmVals = selected.map((i) => i.mileage).filter((v) => typeof v === 'number');
+      const minKm = kmVals.length ? Math.min(...kmVals) : null;
+
+      const histLabel = (d) => {
+        if (d.histStatus === 'clean') return '✅ Clean (RAS)';
+        if (d.histStatus === 'warn') return '⚠️ À éclaircir';
+        if (d.histStatus === 'issue') return '❌ Problème / Accident';
+        return 'Non vérifié';
+      };
+
+      const rows = [
+        ['Prix', (i) => '<span class="' + (i.price === minPrice ? 'cmp-best' : '') + '">' + esc(eur(i.price)) + '</span>'],
+        ['Écart médiane', (i) => typeof DATA.medianPrice === 'number' ? esc((i.price - DATA.medianPrice > 0 ? '+' : '') + eur(i.price - DATA.medianPrice)) : 'N/C'],
+        ['1ère MEC', (i) => esc(effectiveMec(i))],
+        ['Kilométrage', (i) => '<span class="' + (minKm !== null && i.mileage === minKm ? 'cmp-best' : '') + '">' + esc(km(i.mileage)) + '</span>'],
+        ['Moteur / Source', (i) => esc(i.engine + ' · ' + i.source)],
+        ['LCI', (i) => effectiveLci(i) === 'lci_confirmed' ? '✅ LCI confirmé' : (effectiveLci(i) === 'pre_lci' ? '❌ Pré-LCI' : 'À vérifier')],
+        ['Jantes', (i) => effectiveWheels(i) === '19_confirmed' ? '✅ 19" confirmées' : (effectiveWheels(i) === '18' || effectiveWheels(i) === '17' ? '❌ ' + esc(effectiveWheels(i)) + '"' : 'À vérifier')],
+        ['Couleur', (i) => esc(getDetail(i.key).color || i.color || 'Noir')],
+        ['Score /10', (i) => '<strong>' + i.score.toFixed(1) + '/10</strong>'],
+        ['Rapport historique', (i) => {
+          const d = getDetail(i.key);
+          const extra = [d.owners ? 'Prop: ' + d.owners : '', d.origin ? 'Origine: ' + d.origin : ''].filter(Boolean).join(' · ');
+          const link = d.histUrl ? '<br><a class="cmp-link" href="' + esc(d.histUrl) + '" target="_blank" rel="noopener noreferrer">Ouvrir rapport →</a>' : '';
+          return histLabel(d) + (extra ? '<br><small>' + esc(extra) + '</small>' : '') + link;
+        }]
+      ];
+
+      for (const opt of MANUAL_OPTIONS_LIST) {
+        rows.push([opt, (i) => mergedOptions(i).some((o) => o.toLowerCase() === opt.toLowerCase() || (opt.includes('Harman') && o.toLowerCase().includes('harman')) || (opt.includes('Air Collar') && o.toLowerCase().includes('nuque')) || (opt.includes('HUD') && o.toLowerCase().includes('hud')) || (opt.includes('Caméra 360') && o.toLowerCase().includes('360')) || (opt.includes('anti-remous') && o.toLowerCase().includes('remous')) || (opt.includes('M Sport Pro') && o.toLowerCase().includes('m sport pro'))) ? '✅ Oui' : '—']);
+      }
+      rows.push(['Notes perso', (i) => esc(getDetail(i.key).notes || '—')]);
+      rows.push(['Annonce', (i) => '<a class="cmp-link" href="' + esc(i.url) + '" target="_blank" rel="noopener noreferrer">Voir l’annonce →</a>']);
+
+      let html = '<table class="cmp-table"><thead><tr><th class="label-col">Critère</th>';
+      for (const i of selected) html += '<th>' + esc(i.title) + '</th>';
+      html += '</tr></thead><tbody>';
+      for (const [label, fn] of rows) {
+        html += '<tr><td class="label-col">' + esc(label) + '</td>';
+        for (const i of selected) html += '<td>' + fn(i) + '</td>';
+        html += '</tr>';
+      }
+      html += '</tbody></table>';
+      document.getElementById('compareBody').innerHTML = html;
+      document.getElementById('compareModal').classList.add('open');
     }
 
     document.querySelectorAll('.pill[data-triage]').forEach((btn) => {
@@ -988,12 +1418,61 @@ function buildHtmlDashboard({
 
     document.addEventListener('click', (e) => {
       const btn = e.target.closest('.act-btn[data-key][data-action]');
-      if (!btn) return;
-      toggleStatus(btn.dataset.key, btn.dataset.action);
+      if (btn) {
+        toggleStatus(btn.dataset.key, btn.dataset.action);
+        return;
+      }
+      const editBtn = e.target.closest('.tool-btn[data-edit-key]');
+      if (editBtn) {
+        openDetailsModal(editBtn.dataset.editKey);
+        return;
+      }
+      const cmpBtn = e.target.closest('.tool-btn[data-compare-key]');
+      if (cmpBtn) {
+        const k = cmpBtn.dataset.compareKey;
+        if (compareKeys.includes(k)) {
+          compareKeys = compareKeys.filter((x) => x !== k);
+        } else if (compareKeys.length < 4) {
+          compareKeys.push(k);
+        } else {
+          alert('Maximum 4 modèles simultanément dans le comparatif.');
+        }
+        render();
+      }
+    });
+
+    document.getElementById('closeDetails').addEventListener('click', () => document.getElementById('detailsModal').classList.remove('open'));
+    document.getElementById('cancelDetails').addEventListener('click', () => document.getElementById('detailsModal').classList.remove('open'));
+    document.getElementById('closeCompare').addEventListener('click', () => document.getElementById('compareModal').classList.remove('open'));
+    document.getElementById('openCompare').addEventListener('click', openCompareModal);
+    document.getElementById('clearCompare').addEventListener('click', () => { compareKeys = []; render(); });
+    document.getElementById('detailsModal').addEventListener('click', (e) => { if (e.target.id === 'detailsModal') e.currentTarget.classList.remove('open'); });
+    document.getElementById('compareModal').addEventListener('click', (e) => { if (e.target.id === 'compareModal') e.currentTarget.classList.remove('open'); });
+
+    document.getElementById('detailsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const key = document.getElementById('dKey').value;
+      const checkedOptions = Array.from(dOptionsGrid.querySelectorAll('input[type="checkbox"]:checked')).map((cb) => cb.value);
+      detailsMap[key] = {
+        mec: document.getElementById('dMec').value.trim(),
+        lci: document.getElementById('dLci').value,
+        wheels: document.getElementById('dWheels').value,
+        color: document.getElementById('dColor').value.trim(),
+        histStatus: document.getElementById('dHistStatus').value,
+        owners: document.getElementById('dOwners').value,
+        origin: document.getElementById('dOrigin').value,
+        histUrl: document.getElementById('dHistUrl').value.trim(),
+        notes: document.getElementById('dNotes').value.trim(),
+        options: checkedOptions
+      };
+      saveDetails();
+      document.getElementById('detailsModal').classList.remove('open');
+      render();
     });
 
     document.getElementById('exportTriage').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(triageMap, null, 2)], { type: 'application/json' });
+      const payloadExport = { version: 2, triage: triageMap, details: detailsMap };
+      const blob = new Blob([JSON.stringify(payloadExport, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'bmw-g23-selection.json';
@@ -1011,8 +1490,15 @@ function buildHtmlDashboard({
         try {
           const parsed = JSON.parse(String(reader.result || '{}'));
           if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-            triageMap = parsed;
-            saveTriage();
+            if (parsed.version === 2 && parsed.triage && typeof parsed.triage === 'object') {
+              triageMap = parsed.triage;
+              detailsMap = parsed.details && typeof parsed.details === 'object' ? parsed.details : {};
+              saveTriage();
+              saveDetails();
+            } else {
+              triageMap = parsed;
+              saveTriage();
+            }
             render();
           }
         } catch {}
