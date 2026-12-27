@@ -42,6 +42,22 @@ function safeJsonForScript(data) {
 }
 
 /**
+ * Formate proprement la date de 1ère MEC en évitant l'affichage trompeur `YYYY-01`
+ * lorsque la source (ex: La Centrale) ne fournit que l'année sans le mois.
+ *
+ * @param {object} row - Annonce issue de SQLite.
+ * @returns {string} Date lisible (`YYYY-MM` ou `YYYY (mois N/C)`).
+ */
+function formatRegistration(row) {
+  const reg = String(row?.first_registration || '').trim();
+  if (!reg) return 'N/C';
+  if (row?.source === 'lacentrale' && /^\d{4}-01$/.test(reg)) {
+    return `${reg.slice(0, 4)} (mois N/C)`;
+  }
+  return reg;
+}
+
+/**
  * Construit les faits saillants (points forts + points à vérifier) d'une annonce à partir de ses données réelles.
  *
  * @param {object} row - Annonce issue de SQLite (avec `parsedOptions`).
@@ -207,7 +223,7 @@ function buildComparatorHighlights(eligibleListings, baseline) {
   register(
     'newest',
     '✨ Plus récente',
-    `1ère mise en circulation : ${newest.first_registration}`,
+    `1ère mise en circulation : ${formatRegistration(newest)}`,
     newest
   );
 
@@ -278,7 +294,7 @@ function buildMarkdownReport({
     for (const pick of comparator) {
       const r = pick.row;
       lines.push(
-        `| **${escapeMd(pick.badge)}** | **${formatEur(r.price)}** | ${escapeMd(r.first_registration)} | ${formatKm(r.mileage)} | **${Number(r.score).toFixed(1)}/10** | ${escapeMd(pick.pros.join(' · ') || 'Conforme')} | ${escapeMd(pick.checks.join(' · '))} | [${escapeMd(r.title)}](${r.url}) |`
+        `| **${escapeMd(pick.badge)}** | **${formatEur(r.price)}** | ${escapeMd(formatRegistration(r))} | ${formatKm(r.mileage)} | **${Number(r.score).toFixed(1)}/10** | ${escapeMd(pick.pros.join(' · ') || 'Conforme')} | ${escapeMd(pick.checks.join(' · '))} | [${escapeMd(r.title)}](${r.url}) |`
       );
     }
   }
@@ -298,7 +314,7 @@ function buildMarkdownReport({
         ? `${row.price - baseline.medianPrice > 0 ? '+' : ''}${formatEur(row.price - baseline.medianPrice)}`
         : 'N/C';
     lines.push(
-      `| **${Number(row.score).toFixed(1)}/10** | **${formatEur(row.price)}**${drop} | ${delta} | ${escapeMd(row.first_registration)} | ${formatKm(row.mileage)} | ${escapeMd(row.engine || 'N/C')} | \`${escapeMd(row.source)}\` | [${escapeMd(row.title)}](${row.url}) |`
+      `| **${Number(row.score).toFixed(1)}/10** | **${formatEur(row.price)}**${drop} | ${delta} | ${escapeMd(formatRegistration(row))} | ${formatKm(row.mileage)} | ${escapeMd(row.engine || 'N/C')} | \`${escapeMd(row.source)}\` | [${escapeMd(row.title)}](${row.url}) |`
     );
   }
 
@@ -312,7 +328,7 @@ function buildMarkdownReport({
     );
     for (const row of watchedListings) {
       lines.push(
-        `| ${Number(row.score).toFixed(1)}/10 | ${formatEur(row.price)} | ${escapeMd(row.first_registration)} | ${formatKm(row.mileage)} | ${escapeMd(row.engine || 'N/C')} | \`${escapeMd(row.source)}\` | [${escapeMd(row.title)}](${row.url}) |`
+        `| ${Number(row.score).toFixed(1)}/10 | ${formatEur(row.price)} | ${escapeMd(formatRegistration(row))} | ${formatKm(row.mileage)} | ${escapeMd(row.engine || 'N/C')} | \`${escapeMd(row.source)}\` | [${escapeMd(row.title)}](${row.url}) |`
       );
     }
   }
@@ -365,7 +381,7 @@ function buildHtmlDashboard({
           <div class="comp-reason">${escapeHtml(pick.reason)}</div>
           <div class="comp-stats">
             <span><strong>${escapeHtml(formatEur(r.price))}</strong>${deltaLabel ? ` <small>${escapeHtml(deltaLabel)}</small>` : ''}</span>
-            <span>${escapeHtml(r.first_registration)} · ${escapeHtml(formatKm(r.mileage))} · <strong>${Number(r.score).toFixed(1)}/10</strong></span>
+            <span>${escapeHtml(formatRegistration(r))} · ${escapeHtml(formatKm(r.mileage))} · <strong>${Number(r.score).toFixed(1)}/10</strong></span>
           </div>
           ${
             pick.pros.length
@@ -397,7 +413,7 @@ function buildHtmlDashboard({
       initialPrice: row.initial_price,
       priceDrop: row.price < row.initial_price ? row.price - row.initial_price : 0,
       mileage: row.mileage,
-      firstRegistration: row.first_registration,
+      firstRegistration: formatRegistration(row),
       engine: row.engine || 'N/C',
       color: row.color || 'Noir',
       score: Number(row.score || 0),
@@ -415,7 +431,7 @@ function buildHtmlDashboard({
       initialPrice: row.initial_price,
       priceDrop: row.price < row.initial_price ? row.price - row.initial_price : 0,
       mileage: row.mileage,
-      firstRegistration: row.first_registration,
+      firstRegistration: formatRegistration(row),
       engine: row.engine || 'N/C',
       color: row.color || 'Noir',
       score: Number(row.score || 0),
