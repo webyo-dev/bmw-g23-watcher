@@ -1,6 +1,6 @@
 # BMW Série 4 Cabriolet (G23) — Toutes les annonces
 
-> Mis à jour le **26/12/2026 22:53:45** (heure de Paris) · Critères : G23 Cabriolet · `>= 2023-10` · Pack M Sport · Noir · `< 48 000 €`
+> Mis à jour le **27/12/2026 16:23:33** (heure de Paris) · Critères : G23 Cabriolet · `>= 2023-10` · Pack M Sport · Noir · `< 48 000 €`
 
 | Indicateur | Valeur |
 | --- | --- |
@@ -10,7 +10,7 @@
 | **Prix moyen** | 46 169 € |
 | **Fourchette** | 42 990 € — 47 990 € |
 | **Kilométrage moyen** | 27 874 km |
-| **Score moyen** | 6.9/10 |
+| **Score moyen** | 7/10 |
 | **Baisses détectées** | 0 |
 
 ## Comparatif automatique — Meilleures affaires
@@ -39,8 +39,8 @@
 | **6.8/10** | **47 990 €** | +2 000 € | 2025-01 | 19 533 km | 420i | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69117944126.html) |
 | **6.6/10** | **44 990 €** | -1 000 € | 2024-01 | 37 330 km | 420i | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-87103610657.html) |
 | **6.6/10** | **45 480 €** | -510 € | 2024-01 | 39 963 km | 420i | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69119457523.html) |
+| **6.6/10** | **45 960 €** | -30 € | 2024-01 | 39 372 km | 420i | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120142187.html) |
 | **6.5/10** | **47 490 €** | +1 500 € | 2026-02 | 25 512 km | 420i | `leboncoin` | [Bmw Série 4 Cabriolet 420iA 184ch M Sport](https://www.leboncoin.fr/ad/voitures/3271129959) |
-| **6.2/10** | **45 960 €** | -30 € | 2024-01 | 39 372 km | 420i | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120142187.html) |
 | **6.2/10** | **47 490 €** | +1 500 € | 2026-01 | 25 512 km | 420i | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120218488.html) |
 | **5.8/10** | **45 990 €** | 0 € | 2024-01 | 40 626 km | 420i | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120618785.html) |
 
