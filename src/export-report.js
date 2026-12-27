@@ -410,6 +410,7 @@ function buildHtmlDashboard({
       source: row.source,
       url: row.url,
       title: row.title,
+      description: String(row.description || '').slice(0, 1800),
       price: row.price,
       initialPrice: row.initial_price,
       priceDrop: row.price < row.initial_price ? row.price - row.initial_price : 0,
@@ -429,6 +430,7 @@ function buildHtmlDashboard({
       source: row.source,
       url: row.url,
       title: row.title,
+      description: String(row.description || '').slice(0, 1800),
       price: row.price,
       initialPrice: row.initial_price,
       priceDrop: row.price < row.initial_price ? row.price - row.initial_price : 0,
@@ -859,6 +861,32 @@ function buildHtmlDashboard({
     .cmp-best { color: #34d399; font-weight: 700; }
     .cmp-link { color: #60a5fa; text-decoration: none; font-weight: 600; }
     .cmp-link:hover { text-decoration: underline; }
+    .btn-ai {
+      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-ai:hover { opacity: 0.92; }
+    .btn-ai:disabled { opacity: 0.55; cursor: wait; }
+    .ai-box {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, rgba(124, 58, 237, 0.12), rgba(37, 99, 235, 0.08));
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      font-size: 0.84rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+    .ai-box.error {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
     section h2 { font-size: 1.15rem; margin: 28px 0 12px; }
     .comparator {
       margin: 8px 0 24px;
@@ -959,6 +987,7 @@ function buildHtmlDashboard({
       <button class="pill" data-triage="pending">À trier (<span id="cntPending">0</span>)</button>
       <button class="pill" data-triage="hidden">🗑️ Masquées (<span id="cntHidden">0</span>)</button>
       <span class="triage-spacer"></span>
+      <button class="triage-io" id="openAiConfig" title="Configurer une clé IA (Gemini gratuit ou OpenAI) stockée uniquement dans votre navigateur">⚙️ Clé IA</button>
       <button class="triage-io" id="exportTriage" title="Exporter mes choix en JSON">⬇ Export</button>
       <button class="triage-io" id="importTriage" title="Importer un fichier de choix JSON">⬆ Import</button>
       <input type="file" id="importTriageFile" accept="application/json" style="display:none;" />
@@ -1091,6 +1120,14 @@ function buildHtmlDashboard({
           </div>
         </div>
 
+        <div class="form-section">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h4 style="margin:0;">Analyse IA complète de l'annonce</h4>
+            <button type="button" class="btn-ai" id="runListingAi">🤖 Analyser cette annonce</button>
+          </div>
+          <div id="dAiOutput" class="ai-box" style="display:none;"></div>
+        </div>
+
         <div class="modal-foot">
           <button type="button" class="btn-cancel" id="cancelDetails">Annuler</button>
           <button type="submit" class="btn-save">Enregistrer</button>
@@ -1103,9 +1140,42 @@ function buildHtmlDashboard({
     <div class="modal wide">
       <div class="modal-head">
         <h3>⚖️ Comparatif côte à côte</h3>
-        <button type="button" class="modal-close" id="closeCompare">✕</button>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="btn-ai" id="runCompareAi">🤖 Avis IA sur ce comparatif</button>
+          <button type="button" class="modal-close" id="closeCompare">✕</button>
+        </div>
       </div>
+      <div id="compareAiOutput" class="ai-box" style="display:none;margin-bottom:14px;"></div>
       <div class="cmp-scroll" id="compareBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="aiConfigModal">
+    <div class="modal" style="max-width:520px;">
+      <div class="modal-head">
+        <h3>⚙️ Configurer l'analyse IA (privée)</h3>
+        <button type="button" class="modal-close" id="closeAiConfig">✕</button>
+      </div>
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:14px;">
+        Votre clé est enregistrée <strong>uniquement dans ce navigateur</strong> (<code>localStorage</code>) — elle n'est jamais envoyée sur GitHub. Option gratuite recommandée : <strong>Google Gemini</strong> via <em>aistudio.google.com</em>.
+      </p>
+      <div class="form-grid">
+        <div class="field">
+          <label for="aiProvider">Fournisseur IA</label>
+          <select id="aiProvider">
+            <option value="gemini">Google Gemini (gemini-2.5-flash — gratuit)</option>
+            <option value="openai">OpenAI (gpt-4o-mini)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="aiApiKey">Clé API</label>
+          <input type="password" id="aiApiKey" placeholder="AIza... ou sk-..." />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-cancel" id="clearAiConfig">Effacer la clé</button>
+        <button type="button" class="btn-save" id="saveAiConfig">Enregistrer</button>
+      </div>
     </div>
   </div>
 
@@ -1117,6 +1187,7 @@ function buildHtmlDashboard({
 
     const TRIAGE_STORAGE_KEY = 'bmw_g23_triage_v1';
     const DETAILS_STORAGE_KEY = 'bmw_g23_details_v1';
+    const AI_CONFIG_STORAGE_KEY = 'bmw_g23_ai_config_v1';
     const MANUAL_OPTIONS_LIST = [
       'BMW Curved Display / OS 8.5',
       'Pack M Sport Pro',
@@ -1165,6 +1236,101 @@ function buildHtmlDashboard({
       const d = getDetail(item.key);
       return d.mec || item.firstRegistration;
     };
+    const effectiveScoreInfo = (item) => {
+      const base = Number(item.score || 0);
+      const d = getDetail(item.key);
+      let delta = 0;
+
+      // Jantes vérifiées manuellement
+      if (d.wheels === '19_confirmed' && item.wheelStatus !== '19_confirmed') delta += 0.8;
+      else if (d.wheels === '18' || d.wheels === '17') delta -= 1.5;
+
+      // Statut LCI vérifié manuellement
+      if (d.lci === 'lci_confirmed' && item.lciStatus !== 'lci_confirmed') delta += 0.4;
+      else if (d.lci === 'pre_lci') delta -= 2.0;
+
+      // Rapport historique
+      if (d.histStatus === 'clean') delta += 0.6;
+      else if (d.histStatus === 'warn') delta -= 0.5;
+      else if (d.histStatus === 'issue') delta -= 2.0;
+
+      // 1ère main
+      if (d.owners === '1') delta += 0.3;
+
+      // Options ajoutées manuellement (non déjà détectées automatiquement)
+      const autoLower = (item.options || []).map((o) => String(o).toLowerCase());
+      let manualOptBonus = 0;
+      for (const opt of (Array.isArray(d.options) ? d.options : [])) {
+        const ol = opt.toLowerCase();
+        const alreadyAuto = autoLower.some((a) =>
+          a === ol ||
+          (ol.includes('harman') && a.includes('harman')) ||
+          (ol.includes('air collar') && a.includes('nuque')) ||
+          (ol.includes('hud') && a.includes('hud')) ||
+          (ol.includes('caméra 360') && a.includes('360')) ||
+          (ol.includes('anti-remous') && a.includes('remous')) ||
+          (ol.includes('m sport pro') && a.includes('m sport pro')) ||
+          (ol.includes('sièges chauffants') && a.includes('chauffant')) ||
+          (ol.includes('accès confort') && a.includes('confort'))
+        );
+        if (!alreadyAuto) manualOptBonus += 0.4;
+      }
+      delta += Math.min(1.5, manualOptBonus);
+
+      const score = Math.max(0, Math.min(10, Math.round((base + delta) * 10) / 10));
+      return { score, adjusted: Math.abs(delta) > 0.01 };
+    };
+
+    const getAiConfig = () => {
+      try { return JSON.parse(localStorage.getItem(AI_CONFIG_STORAGE_KEY) || '{}') || {}; } catch { return {}; }
+    };
+    const saveAiConfig = (cfg) => {
+      try { localStorage.setItem(AI_CONFIG_STORAGE_KEY, JSON.stringify(cfg)); } catch {}
+    };
+    async function callUserAi(systemPrompt, userPrompt) {
+      const cfg = getAiConfig();
+      if (!cfg.apiKey) {
+        document.getElementById('aiProvider').value = cfg.provider || 'gemini';
+        document.getElementById('aiApiKey').value = '';
+        document.getElementById('aiConfigModal').classList.add('open');
+        throw new Error('NO_KEY');
+      }
+      const provider = cfg.provider || 'gemini';
+      if (provider === 'gemini') {
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(cfg.apiKey);
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+            generationConfig: { temperature: 0.3 }
+          })
+        });
+        if (!res.ok) throw new Error('Gemini HTTP ' + res.status);
+        const data = await res.json();
+        return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Aucune réponse.';
+      }
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + cfg.apiKey
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          temperature: 0.3,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
+          ]
+        })
+      });
+      if (!res.ok) throw new Error('OpenAI HTTP ' + res.status);
+      const data = await res.json();
+      return data?.choices?.[0]?.message?.content || 'Aucune réponse.';
+    }
+
     const mergedOptions = (item) => {
       const d = getDetail(item.key);
       const set = new Set([...(item.options || []), ...(Array.isArray(d.options) ? d.options : [])]);
@@ -1198,7 +1364,9 @@ function buildHtmlDashboard({
     priceLabelEl.textContent = eur(maxPriceFilter);
 
     function renderCard(item) {
-      const scoreClass = item.score >= 8 ? 'score' : 'score mid';
+      const scoreInfo = effectiveScoreInfo(item);
+      const scoreClass = scoreInfo.score >= 8 ? 'score' : 'score mid';
+      const scoreLabel = scoreInfo.score.toFixed(1) + '/10' + (scoreInfo.adjusted ? ' ✦' : '');
       const delta = typeof DATA.medianPrice === 'number'
         ? item.price - DATA.medianPrice
         : null;
@@ -1240,7 +1408,7 @@ function buildHtmlDashboard({
       return '<article class="card' + stClass + '">'
         + '<div class="card-top">'
         +   '<span class="source-tag">' + esc(item.source) + '</span>'
-        +   '<span class="' + scoreClass + '">' + item.score.toFixed(1) + '/10</span>'
+        +   '<span class="' + scoreClass + '" title="' + (scoreInfo.adjusted ? 'Note recalculée avec vos vérifications manuelles' : 'Note automatique') + '">' + scoreLabel + '</span>'
         + '</div>'
         + '<a class="card-title" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">' + esc(item.title) + '</a>'
         + '<div class="price-row">'
@@ -1255,6 +1423,7 @@ function buildHtmlDashboard({
         + '</div>'
         + (opts ? '<div class="options">' + opts + '</div>' : '')
         + (d.histUrl ? '<div style="font-size:0.78rem;"><a class="cmp-link" href="' + esc(d.histUrl) + '" target="_blank" rel="noopener noreferrer">🧾 Ouvrir le rapport historique →</a></div>' : '')
+        + (d.aiSummary ? '<div style="font-size:0.76rem;color:#c4b5fd;">🤖 Analyse IA enregistrée</div>' : '')
         + (d.notes ? '<div style="font-size:0.78rem;color:var(--muted);font-style:italic;">' + esc(d.notes.slice(0, 120)) + '</div>' : '')
         + '<div class="card-actions">'
         +   '<button type="button" class="act-btn' + (st === 'approved' ? ' active-approved' : '') + '" data-key="' + keyAttr + '" data-action="approved">⭐ Valider</button>'
@@ -1308,7 +1477,7 @@ function buildHtmlDashboard({
         if (sort === 'mileage_asc') return (a.mileage ?? 9e9) - (b.mileage ?? 9e9);
         if (sort === 'reg_desc') return String(b.firstRegistration).localeCompare(String(a.firstRegistration));
         if (sort === 'date_desc') return String(b.publishedAt).localeCompare(String(a.publishedAt));
-        return b.score - a.score || a.price - b.price;
+        return effectiveScoreInfo(b).score - effectiveScoreInfo(a).score || a.price - b.price;
       });
 
       document.getElementById('countLine').textContent = list.length + ' annonce(s) affichée(s) sur ' + DATA.eligible.length;
@@ -1351,6 +1520,15 @@ function buildHtmlDashboard({
       dOptionsGrid.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
         cb.checked = activeOpts.has(cb.value);
       });
+      const aiOut = document.getElementById('dAiOutput');
+      if (d.aiSummary) {
+        aiOut.classList.remove('error');
+        aiOut.style.display = 'block';
+        aiOut.textContent = d.aiSummary;
+      } else {
+        aiOut.style.display = 'none';
+        aiOut.textContent = '';
+      }
       document.getElementById('detailsModal').classList.add('open');
     }
 
@@ -1379,7 +1557,7 @@ function buildHtmlDashboard({
         ['LCI', (i) => effectiveLci(i) === 'lci_confirmed' ? '✅ LCI confirmé' : (effectiveLci(i) === 'pre_lci' ? '❌ Pré-LCI' : 'À vérifier')],
         ['Jantes', (i) => effectiveWheels(i) === '19_confirmed' ? '✅ 19" confirmées' : (effectiveWheels(i) === '18' || effectiveWheels(i) === '17' ? '❌ ' + esc(effectiveWheels(i)) + '"' : 'À vérifier')],
         ['Couleur', (i) => esc(getDetail(i.key).color || i.color || 'Noir')],
-        ['Score /10', (i) => '<strong>' + i.score.toFixed(1) + '/10</strong>'],
+        ['Score /10', (i) => { const si = effectiveScoreInfo(i); return '<strong>' + si.score.toFixed(1) + '/10' + (si.adjusted ? ' ✦' : '') + '</strong>'; }],
         ['Rapport historique', (i) => {
           const d = getDetail(i.key);
           const extra = [d.owners ? 'Prop: ' + d.owners : '', d.origin ? 'Origine: ' + d.origin : ''].filter(Boolean).join(' · ');
@@ -1404,6 +1582,8 @@ function buildHtmlDashboard({
       }
       html += '</tbody></table>';
       document.getElementById('compareBody').innerHTML = html;
+      document.getElementById('compareAiOutput').style.display = 'none';
+      document.getElementById('compareAiOutput').textContent = '';
       document.getElementById('compareModal').classList.add('open');
     }
 
@@ -1449,11 +1629,123 @@ function buildHtmlDashboard({
     document.getElementById('detailsModal').addEventListener('click', (e) => { if (e.target.id === 'detailsModal') e.currentTarget.classList.remove('open'); });
     document.getElementById('compareModal').addEventListener('click', (e) => { if (e.target.id === 'compareModal') e.currentTarget.classList.remove('open'); });
 
+    document.getElementById('openAiConfig').addEventListener('click', () => {
+      const cfg = getAiConfig();
+      document.getElementById('aiProvider').value = cfg.provider || 'gemini';
+      document.getElementById('aiApiKey').value = cfg.apiKey || '';
+      document.getElementById('aiConfigModal').classList.add('open');
+    });
+    document.getElementById('closeAiConfig').addEventListener('click', () => document.getElementById('aiConfigModal').classList.remove('open'));
+    document.getElementById('aiConfigModal').addEventListener('click', (e) => { if (e.target.id === 'aiConfigModal') e.currentTarget.classList.remove('open'); });
+    document.getElementById('saveAiConfig').addEventListener('click', () => {
+      const provider = document.getElementById('aiProvider').value;
+      const apiKey = document.getElementById('aiApiKey').value.trim();
+      saveAiConfig({ provider, apiKey });
+      document.getElementById('aiConfigModal').classList.remove('open');
+    });
+    document.getElementById('clearAiConfig').addEventListener('click', () => {
+      saveAiConfig({});
+      document.getElementById('aiApiKey').value = '';
+      document.getElementById('aiConfigModal').classList.remove('open');
+    });
+
+    document.getElementById('runListingAi').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const key = document.getElementById('dKey').value;
+      const item = allItemsByKey().get(key);
+      if (!item) return;
+      const out = document.getElementById('dAiOutput');
+      btn.disabled = true;
+      out.classList.remove('error');
+      out.style.display = 'block';
+      out.textContent = 'Analyse IA en cours...';
+      try {
+        const d = getDetail(key);
+        const prompt = JSON.stringify({
+          titre: item.title,
+          prixEur: item.price,
+          prixMedianMarcheEur: DATA.medianPrice,
+          kilometrageKm: item.mileage,
+          premiereMEC: effectiveMec(item),
+          moteur: item.engine,
+          source: item.source,
+          couleur: d.color || item.color,
+          statutLci: effectiveLci(item),
+          statutJantes: effectiveWheels(item),
+          optionsDetecteesOuValidees: mergedOptions(item),
+          rapportHistorique: { statut: d.histStatus || 'non_verifie', proprietaires: d.owners || 'N/C', origine: d.origin || 'N/C' },
+          notesUtilisateur: d.notes || '',
+          descriptionComplete: item.description || ''
+        }, null, 2);
+        const sys = 'Tu es un expert acheteur BMW indépendant spécialisé Série 4 Cabriolet G23 LCI. Analyse l\\'annonce complète de façon concise et pragmatique en français avec 4 sections courtes : 1) Verdict global (/10 et positionnement prix/km vs médiane), 2) Points forts réels, 3) Risques / points suspects ou manquants (pré-LCI, jantes, import, frais cachés, historique), 4) 3 questions précises à poser au vendeur.';
+        const reply = await callUserAi(sys, prompt);
+        out.textContent = reply;
+        detailsMap[key] = { ...getDetail(key), aiSummary: reply };
+        saveDetails();
+        render();
+      } catch (err) {
+        if (err.message === 'NO_KEY') {
+          out.style.display = 'none';
+        } else {
+          out.classList.add('error');
+          out.textContent = 'Erreur IA : ' + err.message;
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('runCompareAi').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const map = allItemsByKey();
+      const selected = compareKeys.map((k) => map.get(k)).filter(Boolean);
+      if (selected.length < 2) return;
+      const out = document.getElementById('compareAiOutput');
+      btn.disabled = true;
+      out.classList.remove('error');
+      out.style.display = 'block';
+      out.textContent = 'Comparaison IA en cours...';
+      try {
+        const payloadCmp = selected.map((item, idx) => {
+          const d = getDetail(item.key);
+          return {
+            numero: idx + 1,
+            titre: item.title,
+            prixEur: item.price,
+            kilometrageKm: item.mileage,
+            premiereMEC: effectiveMec(item),
+            moteur: item.engine,
+            source: item.source,
+            noteActuelle: effectiveScoreInfo(item).score,
+            lci: effectiveLci(item),
+            jantes: effectiveWheels(item),
+            options: mergedOptions(item),
+            rapportHistorique: { statut: d.histStatus || 'non_verifie', proprietaires: d.owners || 'N/C', origine: d.origin || 'N/C' },
+            notes: d.notes || '',
+            description: (item.description || '').slice(0, 700)
+          };
+        });
+        const sys = 'Tu es un expert acheteur BMW indépendant spécialisé Série 4 Cabriolet G23 LCI. Compare ces modèles de façon claire, directe et utile en français : 1) Classement recommandé (#1, #2...) avec justification chiffrée (prix, km, année, options, historique), 2) Laquelle choisir selon la priorité (meilleur rapport qualité/prix vs la mieux équipée vs la plus récente), 3) Points de négociation ou pièges à vérifier avant l\\'achat.';
+        const reply = await callUserAi(sys, JSON.stringify({ prixMedianMarcheEur: DATA.medianPrice, modeles: payloadCmp }, null, 2));
+        out.textContent = reply;
+      } catch (err) {
+        if (err.message === 'NO_KEY') {
+          out.style.display = 'none';
+        } else {
+          out.classList.add('error');
+          out.textContent = 'Erreur IA : ' + err.message;
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
     document.getElementById('detailsForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const key = document.getElementById('dKey').value;
       const checkedOptions = Array.from(dOptionsGrid.querySelectorAll('input[type="checkbox"]:checked')).map((cb) => cb.value);
       detailsMap[key] = {
+        ...getDetail(key),
         mec: document.getElementById('dMec').value.trim(),
         lci: document.getElementById('dLci').value,
         wheels: document.getElementById('dWheels').value,
