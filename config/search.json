@@ -4,8 +4,9 @@
     "series": "Série 4",
     "bodyType": "Cabriolet",
     "chassisCode": "G23",
-    "minFirstRegistration": "2023-10",
-    "requiredFeature": "BMW Curved Display (iDrive 8 / 8.5)"
+    "minFirstRegistration": "2024-03",
+    "lciConfirmedFrom": "2024-07",
+    "requiredFeature": "BMW Série 4 Cabriolet G23 LCI (production >= 03/2024, OS 8.5)"
   },
   "budget": {
     "currency": "EUR",
@@ -126,6 +127,25 @@
       "\\bidrive\\s*8(\\.5)?\\b",
       "\\bos\\s*8(\\.5)?\\b",
       "\\bwidescreen\\b"
+    ],
+    "lciPositivePatterns": [
+      "\\blci\\b",
+      "\\blife\\s+cycle\\s+impulse\\b",
+      "\\bphase\\s*2\\b",
+      "\\(g23\\)\\s*\\(2\\)",
+      "\\brestyl[eé]e?\\b",
+      "\\bos\\s*8\\.5\\b",
+      "\\bidrive\\s*8\\.5\\b",
+      "\\bm[eé]plat\\b"
+    ],
+    "preLciAntiPatterns": [
+      "\\bphase\\s*1\\b",
+      "\\bpr[eé][\\s-]?lci\\b",
+      "\\bavant\\s+restylage\\b",
+      "\\bnon\\s+restyl[eé]e?\\b",
+      "\\bprojecteurs?\\s+laser\\b",
+      "\\bphares?\\s+laser\\b",
+      "\\bbmw\\s+laserlight\\b"
     ],
     "accepted19InchWheelPatterns": [
       "\\b19\\s*(?:\"|''|pouces?\\b|zoll\\b)",

@@ -162,15 +162,42 @@ export function applyDeterministicFilter(listing, searchConfig) {
     }
   }
 
-  // 5. Validation stricte de la date de 1ère mise en circulation (>= 2023-10 pour BMW Curved Display)
+  // 5. Validation stricte de la date de 1ère MEC et du restylage LCI (production mars 2024+, livraisons mi-2024+)
   const normalizedRegistration = normalizeFirstRegistration(
     listing.firstRegistration,
     listing.year
   );
-  const minRegistration = searchConfig.target.minFirstRegistration || '2023-10';
+  const rawRegStr = String(listing.firstRegistration ?? listing.year ?? '').trim();
+  const isYearOnlyRegistration = /^\d{4}$/.test(rawRegStr);
+  const minRegistration = searchConfig.target.minFirstRegistration || '2024-03';
+  const lciConfirmedFrom = searchConfig.target.lciConfirmedFrom || '2024-07';
+  const minYear = minRegistration.slice(0, 4);
+
+  const lciMentioned = compilePatterns(rules.lciPositivePatterns).some((rx) => rx.test(fullText));
+  const preLciMentioned = compilePatterns(rules.preLciAntiPatterns).some((rx) => rx.test(fullText));
+
+  let lciStatus = 'unknown';
   if (!normalizedRegistration) {
     reasons.push('DATE_MEC_MANQUANTE_OU_INVALIDE');
-  } else if (normalizedRegistration < minRegistration) {
+  } else if (preLciMentioned) {
+    lciStatus = 'pre_lci';
+    reasons.push('PRE_LCI_DETECTE');
+  } else if (normalizedRegistration >= lciConfirmedFrom) {
+    lciStatus = 'lci_confirmed';
+  } else if (
+    normalizedRegistration >= minRegistration ||
+    (isYearOnlyRegistration && normalizedRegistration.slice(0, 4) === minYear)
+  ) {
+    // Période de transition (ex: 03/2024–06/2024) ou année seule (La Centrale 2024) :
+    // on exige un marqueur LCI explicite (LCI, Phase 2, (G23) (2), restylée, OS 8.5, méplat)
+    if (lciMentioned) {
+      lciStatus = 'lci_confirmed';
+    } else {
+      lciStatus = 'lci_unconfirmed';
+      reasons.push(`LCI_NON_CONFIRME_TRANSITION (${normalizedRegistration})`);
+    }
+  } else {
+    lciStatus = 'pre_lci';
     reasons.push(`DATE_MEC_TROP_ANCIENNE (${normalizedRegistration} < ${minRegistration})`);
   }
 
@@ -319,6 +346,8 @@ export function applyDeterministicFilter(listing, searchConfig) {
       engine,
       curvedDisplayMentioned,
       mSportProMentioned,
+      lciStatus,
+      lciMentioned,
       wheelStatus,
       desirableOptions
     }

@@ -260,7 +260,7 @@
     <header>
       <div>
         <h1>BMW Série 4 Cabriolet (G23) — Veille</h1>
-        <div class="subtitle">G23 Cabriolet · &ge; 2023-10 · Pack M Sport · Noir · &lt; 48 000 €</div>
+        <div class="subtitle">G23 Cabriolet LCI · &ge; 2024-03 · Pack M Sport · Noir · &lt; 48 000 €</div>
       </div>
       <div class="badge-updated">Mis à jour : 27/12/2026 16:23:33 (Paris)</div>
     </header>
@@ -294,8 +294,8 @@
           <a class="comp-cta" href="https://www.leboncoin.fr/ad/voitures/3332243991" target="_blank" rel="noopener noreferrer">Ouvrir sur leboncoin →</a>
         </article><article class="comp-card">
           <div class="comp-badge">💎 Meilleur rapport prix / km</div>
-          <a class="comp-title" href="https://www.leboncoin.fr/ad/voitures/3332243991" target="_blank" rel="noopener noreferrer">BMW SERIE 4 G23 420i 2.0 184 cv M Sport - Garantie 2029 - Pack carbone - Caméra 360 - Attelage électrique</a>
-          <div class="comp-reason">Équilibre optimal entre prix (42 990 €) et kilométrage (21 000 km)</div>
+          <a class="comp-title" href="https://www.lacentrale.fr/auto-occasion-annonce-69120347799.html" target="_blank" rel="noopener noreferrer">BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8</a>
+          <div class="comp-reason">Équilibre optimal entre prix (42 990 €) et kilométrage (45 000 km)</div>
           <div class="comp-stats">
             <span><strong>42 990 €</strong> <small>-3 000 € vs médiane</small></span>
             <span>2024-05 · 21 000 km · <strong>9.2/10</strong></span>
@@ -338,7 +338,7 @@
           <a class="comp-cta" href="https://www.autoscout24.fr/offres/bmw-420-420ia-184ch-m-sport-essence-noir-cat_ma13mo20289-2c5bed89-205a-484a-b474-ce2ec6a596b2" target="_blank" rel="noopener noreferrer">Ouvrir sur autoscout24 →</a>
         </article><article class="comp-card">
           <div class="comp-badge">🎁 Mieux équipée</div>
-          <a class="comp-title" href="https://www.leboncoin.fr/ad/voitures/3332243991" target="_blank" rel="noopener noreferrer">BMW SERIE 4 G23 420i 2.0 184 cv M Sport - Garantie 2029 - Pack carbone - Caméra 360 - Attelage électrique</a>
+          <a class="comp-title" href="https://www.autoscout24.fr/offres/bmw-420-420ia-184ch-m-sport-essence-noir-cat_ma13mo20289-2c5bed89-205a-484a-b474-ce2ec6a596b2" target="_blank" rel="noopener noreferrer">BMW 420 420iA 184ch M Sport Noir</a>
           <div class="comp-reason">3 option(s) recherchée(s) détectée(s)</div>
           <div class="comp-stats">
             <span><strong>42 990 €</strong> <small>-3 000 € vs médiane</small></span>
@@ -396,10 +396,13 @@
       const dropBadge = item.priceDrop < 0
         ? '<span class="drop">📉 ' + esc(eur(item.priceDrop)) + '</span>'
         : '';
+      const lciBadge = item.lciStatus === 'lci_confirmed'
+        ? '<span class="opt" style="background:rgba(59,130,246,0.18);border-color:rgba(59,130,246,0.42);color:#93c5fd;">✨ LCI</span>'
+        : '';
       const wheelBadge = item.wheelStatus === '19_confirmed'
         ? '<span class="opt" style="background:rgba(16,185,129,0.16);border-color:rgba(16,185,129,0.38);color:#6ee7b7;">🛞 Jantes 19"</span>'
         : '<span class="opt" style="background:rgba(245,158,11,0.14);border-color:rgba(245,158,11,0.34);color:#fcd34d;">🛞 Jantes à vérifier</span>';
-      const opts = [wheelBadge].concat((item.options || []).filter((o) => !o.toLowerCase().includes('jantes 19')).slice(0, 4)
+      const opts = [lciBadge, wheelBadge].filter(Boolean).concat((item.options || []).filter((o) => !o.toLowerCase().includes('jantes 19')).slice(0, 4)
         .map((o) => '<span class="opt">' + esc(o) + '</span>'))
         .join('');
 

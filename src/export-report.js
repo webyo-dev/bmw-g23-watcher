@@ -253,7 +253,7 @@ function buildMarkdownReport({
   const lines = [
     '# BMW Série 4 Cabriolet (G23) — Toutes les annonces',
     '',
-    `> Mis à jour le **${updatedStr}** (heure de Paris) · Critères : G23 Cabriolet · \`>= 2023-10\` · Pack M Sport · Noir · \`< ${formatEur(maxAllowedExclusive)}\``,
+    `> Mis à jour le **${updatedStr}** (heure de Paris) · Critères : G23 Cabriolet **LCI** · \`>= 2024-03\` · Pack M Sport · Noir · \`< ${formatEur(maxAllowedExclusive)}\``,
     '',
     '| Indicateur | Valeur |',
     '| --- | --- |',
@@ -402,6 +402,7 @@ function buildHtmlDashboard({
       color: row.color || 'Noir',
       score: Number(row.score || 0),
       wheelStatus: row.parsedOptions?.wheelStatus || 'unknown',
+      lciStatus: row.parsedOptions?.lciStatus || 'unknown',
       options: row.parsedOptions?.desirableOptions || [],
       publishedAt: row.published_at || row.first_seen_at
     })),
@@ -419,6 +420,7 @@ function buildHtmlDashboard({
       color: row.color || 'Noir',
       score: Number(row.score || 0),
       wheelStatus: row.parsedOptions?.wheelStatus || 'unknown',
+      lciStatus: row.parsedOptions?.lciStatus || 'unknown',
       options: row.parsedOptions?.desirableOptions || [],
       publishedAt: row.published_at || row.first_seen_at
     }))
@@ -688,7 +690,7 @@ function buildHtmlDashboard({
     <header>
       <div>
         <h1>BMW Série 4 Cabriolet (G23) — Veille</h1>
-        <div class="subtitle">G23 Cabriolet · &ge; 2023-10 · Pack M Sport · Noir · &lt; ${escapeHtml(formatEur(maxAllowedExclusive))}</div>
+        <div class="subtitle">G23 Cabriolet LCI · &ge; 2024-03 · Pack M Sport · Noir · &lt; ${escapeHtml(formatEur(maxAllowedExclusive))}</div>
       </div>
       <div class="badge-updated">Mis à jour : ${escapeHtml(updatedStr)} (Paris)</div>
     </header>
@@ -749,10 +751,13 @@ function buildHtmlDashboard({
       const dropBadge = item.priceDrop < 0
         ? '<span class="drop">📉 ' + esc(eur(item.priceDrop)) + '</span>'
         : '';
+      const lciBadge = item.lciStatus === 'lci_confirmed'
+        ? '<span class="opt" style="background:rgba(59,130,246,0.18);border-color:rgba(59,130,246,0.42);color:#93c5fd;">✨ LCI</span>'
+        : '';
       const wheelBadge = item.wheelStatus === '19_confirmed'
         ? '<span class="opt" style="background:rgba(16,185,129,0.16);border-color:rgba(16,185,129,0.38);color:#6ee7b7;">🛞 Jantes 19"</span>'
         : '<span class="opt" style="background:rgba(245,158,11,0.14);border-color:rgba(245,158,11,0.34);color:#fcd34d;">🛞 Jantes à vérifier</span>';
-      const opts = [wheelBadge].concat((item.options || []).filter((o) => !o.toLowerCase().includes('jantes 19')).slice(0, 4)
+      const opts = [lciBadge, wheelBadge].filter(Boolean).concat((item.options || []).filter((o) => !o.toLowerCase().includes('jantes 19')).slice(0, 4)
         .map((o) => '<span class="opt">' + esc(o) + '</span>'))
         .join('');
 

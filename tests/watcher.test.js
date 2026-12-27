@@ -20,6 +20,11 @@ const rawSearchConfig = JSON.parse(
 );
 const searchConfig = {
   ...rawSearchConfig,
+  target: {
+    ...rawSearchConfig.target,
+    minFirstRegistration: '2023-10',
+    lciConfirmedFrom: '2023-10'
+  },
   budget: {
     ...rawSearchConfig.budget,
     maxPriceExclusive: 50000,
