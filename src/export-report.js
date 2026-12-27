@@ -512,6 +512,25 @@ function buildHtmlDashboard({
       font-size: 0.9rem;
     }
     .controls input[type="search"] { flex: 1 1 220px; min-width: 180px; }
+    .price-slider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1 1 260px;
+      min-width: 220px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .price-slider strong { color: var(--text); white-space: nowrap; }
+    .price-slider input[type="range"] {
+      flex: 1;
+      accent-color: var(--m-blue);
+      cursor: pointer;
+    }
     .pill {
       background: var(--bg);
       color: var(--muted);
@@ -719,6 +738,11 @@ function buildHtmlDashboard({
       ${sources.map((src) => `<button class="pill" data-source="${escapeHtml(src)}">${escapeHtml(src)}</button>`).join('')}
       <button class="pill" id="dropOnly">📉 Baisses</button>
       <button class="pill" id="wheels19Only">🛞 19" confirmées</button>
+      <div class="price-slider">
+        <span>Prix max :</span>
+        <input type="range" id="priceMax" step="500" />
+        <strong id="priceMaxLabel"></strong>
+      </div>
     </div>
 
     <div class="count-line" id="countLine"></div>
@@ -739,6 +763,18 @@ function buildHtmlDashboard({
     let activeSource = 'all';
     let onlyDrops = false;
     let onlyWheels19 = false;
+
+    const priceSliderEl = document.getElementById('priceMax');
+    const priceLabelEl = document.getElementById('priceMaxLabel');
+    const minSliderPrice = DATA.eligible.length
+      ? Math.floor(Math.min(...DATA.eligible.map((i) => i.price)) / 500) * 500
+      : 35000;
+    const maxSliderPrice = Math.ceil((DATA.maxAllowedExclusive || 48000) / 500) * 500;
+    priceSliderEl.min = String(minSliderPrice);
+    priceSliderEl.max = String(maxSliderPrice);
+    priceSliderEl.value = String(maxSliderPrice);
+    let maxPriceFilter = maxSliderPrice;
+    priceLabelEl.textContent = eur(maxPriceFilter);
 
     function renderCard(item) {
       const scoreClass = item.score >= 8 ? 'score' : 'score mid';
@@ -790,6 +826,7 @@ function buildHtmlDashboard({
         if (activeSource !== 'all' && item.source !== activeSource) return false;
         if (onlyDrops && item.priceDrop >= 0) return false;
         if (onlyWheels19 && item.wheelStatus !== '19_confirmed') return false;
+        if (item.price > maxPriceFilter) return false;
         if (!q) return true;
         const hay = (item.title + ' ' + item.engine + ' ' + item.source + ' ' + (item.options || []).join(' ')).toLowerCase();
         return hay.includes(q);
@@ -832,6 +869,11 @@ function buildHtmlDashboard({
     document.getElementById('wheels19Only').addEventListener('click', (e) => {
       onlyWheels19 = !onlyWheels19;
       e.currentTarget.classList.toggle('active', onlyWheels19);
+      render();
+    });
+    priceSliderEl.addEventListener('input', () => {
+      maxPriceFilter = Number(priceSliderEl.value);
+      priceLabelEl.textContent = eur(maxPriceFilter);
       render();
     });
 
