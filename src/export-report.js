@@ -1161,11 +1161,17 @@ function buildHtmlDashboard({
       </p>
       <div class="form-grid">
         <div class="field">
-          <label for="aiProvider">Fournisseur IA</label>
+          <label for="aiProvider">Fournisseur &amp; modèle IA</label>
           <select id="aiProvider">
-            <option value="gemini">Google Gemini (gemini-2.5-flash — gratuit)</option>
-            <option value="openai">OpenAI (gpt-4o-mini)</option>
+            <option value="gemini:gemini-2.5-pro">Google Gemini — 2.5 Pro (plus puissant)</option>
+            <option value="gemini:gemini-2.5-flash">Google Gemini — 2.5 Flash (rapide / gratuit)</option>
+            <option value="gemini:custom">Google Gemini — autre modèle (personnalisé)</option>
+            <option value="openai:gpt-4o-mini">OpenAI — gpt-4o-mini</option>
           </select>
+        </div>
+        <div class="field" id="aiCustomModelWrap" style="display:none;">
+          <label for="aiCustomModel">Nom exact du modèle Gemini</label>
+          <input type="text" id="aiCustomModel" placeholder="ex: gemini-2.5-pro, gemini-3-pro-preview" />
         </div>
         <div class="field">
           <label for="aiApiKey">Clé API</label>
@@ -1290,14 +1296,17 @@ function buildHtmlDashboard({
     async function callUserAi(systemPrompt, userPrompt) {
       const cfg = getAiConfig();
       if (!cfg.apiKey) {
-        document.getElementById('aiProvider').value = cfg.provider || 'gemini';
-        document.getElementById('aiApiKey').value = '';
+        populateAiConfigModal(cfg);
         document.getElementById('aiConfigModal').classList.add('open');
         throw new Error('NO_KEY');
       }
-      const provider = cfg.provider || 'gemini';
-      if (provider === 'gemini') {
-        const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(cfg.apiKey);
+      const rawProvider = cfg.provider || 'gemini:gemini-2.5-pro';
+      const [engine, presetModel] = rawProvider.includes(':') ? rawProvider.split(':') : [rawProvider, rawProvider === 'openai' ? 'gpt-4o-mini' : 'gemini-2.5-flash'];
+      if (engine === 'gemini') {
+        const modelId = presetModel === 'custom'
+          ? (cfg.customModel || 'gemini-2.5-pro')
+          : (presetModel || 'gemini-2.5-pro');
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelId) + ':generateContent?key=' + encodeURIComponent(cfg.apiKey);
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1307,7 +1316,7 @@ function buildHtmlDashboard({
             generationConfig: { temperature: 0.3 }
           })
         });
-        if (!res.ok) throw new Error('Gemini HTTP ' + res.status);
+        if (!res.ok) throw new Error('Gemini (' + modelId + ') HTTP ' + res.status);
         const data = await res.json();
         return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Aucune réponse.';
       }
@@ -1318,7 +1327,7 @@ function buildHtmlDashboard({
           Authorization: 'Bearer ' + cfg.apiKey
         },
         body: JSON.stringify({
-          model: 'gpt-4o-mini',
+          model: presetModel || 'gpt-4o-mini',
           temperature: 0.3,
           messages: [
             { role: 'system', content: systemPrompt },
@@ -1329,6 +1338,18 @@ function buildHtmlDashboard({
       if (!res.ok) throw new Error('OpenAI HTTP ' + res.status);
       const data = await res.json();
       return data?.choices?.[0]?.message?.content || 'Aucune réponse.';
+    }
+
+    function populateAiConfigModal(cfg) {
+      const sel = document.getElementById('aiProvider');
+      const wrap = document.getElementById('aiCustomModelWrap');
+      const val = cfg.provider === 'gemini'
+        ? 'gemini:gemini-2.5-flash'
+        : (cfg.provider === 'openai' ? 'openai:gpt-4o-mini' : (cfg.provider || 'gemini:gemini-2.5-pro'));
+      sel.value = val;
+      document.getElementById('aiCustomModel').value = cfg.customModel || '';
+      document.getElementById('aiApiKey').value = cfg.apiKey || '';
+      wrap.style.display = val === 'gemini:custom' ? 'block' : 'none';
     }
 
     const mergedOptions = (item) => {
@@ -1630,17 +1651,19 @@ function buildHtmlDashboard({
     document.getElementById('compareModal').addEventListener('click', (e) => { if (e.target.id === 'compareModal') e.currentTarget.classList.remove('open'); });
 
     document.getElementById('openAiConfig').addEventListener('click', () => {
-      const cfg = getAiConfig();
-      document.getElementById('aiProvider').value = cfg.provider || 'gemini';
-      document.getElementById('aiApiKey').value = cfg.apiKey || '';
+      populateAiConfigModal(getAiConfig());
       document.getElementById('aiConfigModal').classList.add('open');
+    });
+    document.getElementById('aiProvider').addEventListener('change', (e) => {
+      document.getElementById('aiCustomModelWrap').style.display = e.target.value === 'gemini:custom' ? 'block' : 'none';
     });
     document.getElementById('closeAiConfig').addEventListener('click', () => document.getElementById('aiConfigModal').classList.remove('open'));
     document.getElementById('aiConfigModal').addEventListener('click', (e) => { if (e.target.id === 'aiConfigModal') e.currentTarget.classList.remove('open'); });
     document.getElementById('saveAiConfig').addEventListener('click', () => {
       const provider = document.getElementById('aiProvider').value;
+      const customModel = document.getElementById('aiCustomModel').value.trim();
       const apiKey = document.getElementById('aiApiKey').value.trim();
-      saveAiConfig({ provider, apiKey });
+      saveAiConfig({ provider, customModel, apiKey });
       document.getElementById('aiConfigModal').classList.remove('open');
     });
     document.getElementById('clearAiConfig').addEventListener('click', () => {
