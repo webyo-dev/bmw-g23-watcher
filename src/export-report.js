@@ -58,6 +58,55 @@ function formatRegistration(row) {
 }
 
 /**
+ * Extrait proprement le lieu du vendeur (ville / code postal / département + concession)
+ * à partir de `raw_json` selon la structure de chaque portail.
+ *
+ * @param {object} row - Annonce issue de SQLite.
+ * @returns {string} Localisation lisible ou `''`.
+ */
+function extractSellerLocation(row) {
+  let raw = {};
+  try {
+    raw = typeof row?.raw_json === 'string' ? JSON.parse(row.raw_json) : (row?.raw_json || {});
+  } catch {
+    raw = {};
+  }
+
+  // Leboncoin
+  if (raw.location_summary && String(raw.location_summary).trim()) {
+    return String(raw.location_summary).trim();
+  }
+  if (raw.location && typeof raw.location === 'object') {
+    if (raw.location.city_label) return String(raw.location.city_label).trim();
+    const parts = [raw.location.city, raw.location.zipcode ? `(${raw.location.zipcode})` : ''].filter(Boolean);
+    if (parts.length) return parts.join(' ');
+  }
+
+  // AutoScout24
+  if (raw.address && typeof raw.address === 'object') {
+    const city = raw.address.city || raw.location || '';
+    const zip = raw.address.zip ? `(${raw.address.zip})` : '';
+    const dealer = raw.dealer?.dealerName ? ` · ${raw.dealer.dealerName}` : '';
+    const main = [city, zip].filter(Boolean).join(' ');
+    if (main) return `${main}${dealer}`;
+  }
+
+  // La Centrale
+  if (raw.departmentCode || raw.sellerName) {
+    const dep = raw.departmentCode ? `Dép. ${raw.departmentCode}` : '';
+    const seller = raw.sellerName ? String(raw.sellerName).trim() : '';
+    return [dep, seller].filter(Boolean).join(' · ');
+  }
+
+  // Repli générique (string)
+  if (typeof raw.location === 'string' && raw.location.trim()) {
+    return raw.location.trim();
+  }
+
+  return '';
+}
+
+/**
  * Construit les faits saillants (points forts + points à vérifier) d'une annonce à partir de ses données réelles.
  *
  * @param {object} row - Annonce issue de SQLite (avec `parsedOptions`).
@@ -303,8 +352,8 @@ function buildMarkdownReport({
     '',
     '## Annonces éligibles (triées par score)',
     '',
-    '| Score | Prix | Écart médiane | 1ère MEC | Km | Moteur | Source | Annonce |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- |'
+    '| Score | Prix | Écart médiane | 1ère MEC | Km | Moteur | Lieu | Source | Annonce |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |'
   );
 
   for (const row of eligibleListings) {
@@ -314,7 +363,7 @@ function buildMarkdownReport({
         ? `${row.price - baseline.medianPrice > 0 ? '+' : ''}${formatEur(row.price - baseline.medianPrice)}`
         : 'N/C';
     lines.push(
-      `| **${Number(row.score).toFixed(1)}/10** | **${formatEur(row.price)}**${drop} | ${delta} | ${escapeMd(formatRegistration(row))} | ${formatKm(row.mileage)} | ${escapeMd(row.engine || 'N/C')} | \`${escapeMd(row.source)}\` | [${escapeMd(row.title)}](${row.url}) |`
+      `| **${Number(row.score).toFixed(1)}/10** | **${formatEur(row.price)}**${drop} | ${delta} | ${escapeMd(formatRegistration(row))} | ${formatKm(row.mileage)} | ${escapeMd(row.engine || 'N/C')} | ${escapeMd(extractSellerLocation(row) || 'N/C')} | \`${escapeMd(row.source)}\` | [${escapeMd(row.title)}](${row.url}) |`
     );
   }
 
@@ -323,12 +372,12 @@ function buildMarkdownReport({
       '',
       `## Sous surveillance (≥ ${formatEur(maxAllowedExclusive)})`,
       '',
-      '| Score | Prix | 1ère MEC | Km | Moteur | Source | Annonce |',
-      '| --- | --- | --- | --- | --- | --- | --- |'
+      '| Score | Prix | 1ère MEC | Km | Moteur | Lieu | Source | Annonce |',
+      '| --- | --- | --- | --- | --- | --- | --- | --- |'
     );
     for (const row of watchedListings) {
       lines.push(
-        `| ${Number(row.score).toFixed(1)}/10 | ${formatEur(row.price)} | ${escapeMd(formatRegistration(row))} | ${formatKm(row.mileage)} | ${escapeMd(row.engine || 'N/C')} | \`${escapeMd(row.source)}\` | [${escapeMd(row.title)}](${row.url}) |`
+        `| ${Number(row.score).toFixed(1)}/10 | ${formatEur(row.price)} | ${escapeMd(formatRegistration(row))} | ${formatKm(row.mileage)} | ${escapeMd(row.engine || 'N/C')} | ${escapeMd(extractSellerLocation(row) || 'N/C')} | \`${escapeMd(row.source)}\` | [${escapeMd(row.title)}](${row.url}) |`
       );
     }
   }
@@ -418,6 +467,7 @@ function buildHtmlDashboard({
       firstRegistration: formatRegistration(row),
       engine: row.engine || 'N/C',
       color: row.color || 'Noir',
+      location: extractSellerLocation(row),
       score: Number(row.score || 0),
       wheelStatus: row.parsedOptions?.wheelStatus || 'unknown',
       lciStatus: row.parsedOptions?.lciStatus || 'unknown',
@@ -438,6 +488,7 @@ function buildHtmlDashboard({
       firstRegistration: formatRegistration(row),
       engine: row.engine || 'N/C',
       color: row.color || 'Noir',
+      location: extractSellerLocation(row),
       score: Number(row.score || 0),
       wheelStatus: row.parsedOptions?.wheelStatus || 'unknown',
       lciStatus: row.parsedOptions?.lciStatus || 'unknown',
@@ -1135,6 +1186,10 @@ function buildHtmlDashboard({
               <label for="dWarranty">Durée de garantie</label>
               <input type="text" id="dWarranty" placeholder="ex: 24 mois BMW BPS, 05/2029" />
             </div>
+            <div class="field">
+              <label for="dLocation">Lieu du vendeur</label>
+              <input type="text" id="dLocation" placeholder="ex: Rennes (35), Lyon (69)" />
+            </div>
           </div>
         </div>
 
@@ -1320,6 +1375,10 @@ function buildHtmlDashboard({
     const effectiveMec = (item) => {
       const d = getDetail(item.key);
       return d.mec || item.firstRegistration;
+    };
+    const effectiveLocation = (item) => {
+      const d = getDetail(item.key);
+      return d.location || item.location || '';
     };
     const effectiveScoreInfo = (item) => {
       const base = Number(item.score || 0);
@@ -1598,6 +1657,7 @@ function buildHtmlDashboard({
         +   '<span class="' + scoreClass + '" title="' + (scoreInfo.adjusted ? 'Note recalculée avec vos vérifications manuelles' : 'Note automatique') + '">' + scoreLabel + '</span>'
         + '</div>'
         + '<a class="card-title" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">' + esc(item.title) + '</a>'
+        + (effectiveLocation(item) ? '<div style="font-size:0.8rem;color:var(--muted);">📍 ' + esc(effectiveLocation(item)) + '</div>' : '')
         + '<div class="price-row">'
         +   '<span class="price">' + esc(eur(item.price)) + '</span>'
         +   dropBadge
@@ -1729,6 +1789,7 @@ function buildHtmlDashboard({
           + '<div class="comp-stats">'
           +   '<span><strong>' + esc(eur(item.price)) + '</strong>' + (deltaLabel ? ' <small>' + esc(deltaLabel) + '</small>' : '') + '</span>'
           +   '<span>' + esc(effectiveMec(item)) + ' · ' + esc(km(item.mileage)) + ' · <strong>' + si.score.toFixed(1) + '/10' + (si.adjusted ? ' ✦' : '') + '</strong></span>'
+          +   (effectiveLocation(item) ? '<small>📍 ' + esc(effectiveLocation(item)) + '</small>' : '')
           + '</div>'
           + (p.pros.length ? '<div class="comp-list pros">' + p.pros.map((x) => '<div>✅ ' + esc(x) + '</div>').join('') + '</div>' : '')
           + (p.checks.length ? '<div class="comp-list checks">' + p.checks.map((x) => '<div>🔎 ' + esc(x) + '</div>').join('') + '</div>' : '')
@@ -1768,7 +1829,7 @@ function buildHtmlDashboard({
         if (onlyWheels19 && effectiveWheels(item) !== '19_confirmed') return false;
         if (item.price > maxPriceFilter) return false;
         if (!q) return true;
-        const hay = (item.title + ' ' + item.engine + ' ' + item.source + ' ' + (item.options || []).join(' ')).toLowerCase();
+        const hay = (item.title + ' ' + item.engine + ' ' + item.source + ' ' + effectiveLocation(item) + ' ' + (item.options || []).join(' ')).toLowerCase();
         return hay.includes(q);
       });
 
@@ -1812,6 +1873,7 @@ function buildHtmlDashboard({
       document.getElementById('dWheels').value = d.wheels || '';
       document.getElementById('dColor').value = d.color || '';
       document.getElementById('dWarranty').value = d.warranty || '';
+      document.getElementById('dLocation').value = d.location || '';
       document.getElementById('dHistStatus').value = d.histStatus || '';
       document.getElementById('dOwners').value = d.owners || '';
       document.getElementById('dOrigin').value = d.origin || '';
@@ -1862,6 +1924,7 @@ function buildHtmlDashboard({
         ['1ère MEC', (i) => esc(effectiveMec(i))],
         ['Kilométrage', (i) => '<span class="' + (minKm !== null && i.mileage === minKm ? 'cmp-best' : '') + '">' + esc(km(i.mileage)) + '</span>'],
         ['Moteur / Source', (i) => esc(i.engine + ' · ' + i.source)],
+        ['Lieu du vendeur', (i) => esc(effectiveLocation(i) || 'N/C')],
         ['LCI', (i) => effectiveLci(i) === 'lci_confirmed' ? '✅ LCI confirmé' : (effectiveLci(i) === 'pre_lci' ? '❌ Pré-LCI' : 'À vérifier')],
         ['Jantes', (i) => effectiveWheels(i) === '19_confirmed' ? '✅ 19" confirmées' : (effectiveWheels(i) === '18' || effectiveWheels(i) === '17' ? '❌ ' + esc(effectiveWheels(i)) + '"' : 'À vérifier')],
         ['Couleur', (i) => esc(getDetail(i.key).color || i.color || 'Noir')],
@@ -2047,7 +2110,7 @@ function buildHtmlDashboard({
       statusEl.textContent = 'Analyse IA' + (attachedImages.length ? ' (+ ' + attachedImages.length + ' image(s))' : '') + ' et pré-remplissage en cours...';
       try {
         const sys = 'Tu es un extracteur de données strict spécialisé BMW Série 4 Cabriolet G23 LCI. Règle clé : une pré-LCI peut avoir le Curved Display (OS 8) mais JAMAIS OS 8.5 (exclusif LCI mars 2024+). Analyse le texte et/ou les captures d’écran fournies (fiche technique, intérieur, jantes, décodage VIN, Histovec/CarVertical/Autoviza) et réponds EXCLUSIVEMENT avec un objet JSON valide (aucun texte autour) respectant ce schéma exact :'
-          + '{"mec":"YYYY-MM ou null","lci":"lci_confirmed|pre_lci|null","wheels":"19_confirmed|18|17|null","color":"string ou null","warranty":"durée ou date fin garantie ou null","histStatus":"clean|warn|issue|null","owners":"1|2|3+|null","origin":"FR|DE|BE|OTHER|null","histUrl":"URL ou null","options":["liste exacte parmi: ' + MANUAL_OPTIONS_LIST.join(', ') + '"],"notesSummary":"1 phrase utile max 160 car ou null"}';
+          + '{"mec":"YYYY-MM ou null","lci":"lci_confirmed|pre_lci|null","wheels":"19_confirmed|18|17|null","color":"string ou null","warranty":"durée ou date fin garantie ou null","location":"ville (CP/dép.) ou null","histStatus":"clean|warn|issue|null","owners":"1|2|3+|null","origin":"FR|DE|BE|OTHER|null","histUrl":"URL ou null","options":["liste exacte parmi: ' + MANUAL_OPTIONS_LIST.join(', ') + '"],"notesSummary":"1 phrase utile max 160 car ou null"}';
         const userTxt = rawText ? rawText.slice(0, 12000) : 'Analyse uniquement les captures d’écran jointes.';
         const reply = await callUserAi(sys, userTxt, attachedImages);
         const cleaned = String(reply || '').trim().replace(/^\\x60{3}(?:json)?\\s*/i, '').replace(/\\s*\\x60{3}$/i, '').trim();
@@ -2073,6 +2136,10 @@ function buildHtmlDashboard({
         }
         if (parsed.warranty && String(parsed.warranty).trim()) {
           document.getElementById('dWarranty').value = String(parsed.warranty).trim();
+          updatedCount++;
+        }
+        if (parsed.location && String(parsed.location).trim()) {
+          document.getElementById('dLocation').value = String(parsed.location).trim();
           updatedCount++;
         }
         if (['clean', 'warn', 'issue'].includes(parsed.histStatus)) {
@@ -2231,6 +2298,7 @@ function buildHtmlDashboard({
         wheels: document.getElementById('dWheels').value,
         color: document.getElementById('dColor').value.trim(),
         warranty: document.getElementById('dWarranty').value.trim(),
+        location: document.getElementById('dLocation').value.trim(),
         histStatus: document.getElementById('dHistStatus').value,
         owners: document.getElementById('dOwners').value,
         origin: document.getElementById('dOrigin').value,
