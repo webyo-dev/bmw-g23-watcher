@@ -32,12 +32,18 @@ export function computeListingScore(
 
   const mileage = Number(listing.mileage);
   if (Number.isFinite(mileage) && mileage > 0) {
-    if (mileage <= Number(cfg.lowMileageThresholdKm ?? 25000)) {
-      heuristicScore += Number(cfg.lowMileageBonus ?? 1.0);
-    } else if (mileage >= Number(cfg.highMileageThresholdKm ?? 60000)) {
-      heuristicScore += Number(cfg.highMileagePenalty ?? -1.0);
-    } else if (mileage <= 40000) {
-      heuristicScore += 0.4;
+    const lowKm = Number(cfg.lowMileageThresholdKm ?? 25000);
+    const highKm = Number(cfg.highMileageThresholdKm ?? 60000);
+    const lowBonus = Number(cfg.lowMileageBonus ?? 1.0);
+    const highPenalty = Number(cfg.highMileagePenalty ?? -1.0);
+    if (mileage <= lowKm) {
+      heuristicScore += lowBonus;
+    } else if (mileage >= highKm) {
+      heuristicScore += highPenalty;
+    } else {
+      // Interpolation linéaire continue pour éviter les effets de seuil brutaux (ex: 39 990 vs 40 100 km)
+      const ratio = (mileage - lowKm) / Math.max(1, highKm - lowKm);
+      heuristicScore += lowBonus + ratio * (highPenalty - lowBonus);
     }
   }
 

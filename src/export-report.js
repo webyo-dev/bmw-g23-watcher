@@ -1272,6 +1272,14 @@ function buildHtmlDashboard({
       const d = getDetail(item.key);
       let delta = 0;
 
+      // Lissage du kilométrage si l'annonce stockée avait subi l'ancien saut brutal à 40 000 km
+      const km = Number(item.mileage);
+      if (Number.isFinite(km) && km > 25000 && km < 60000) {
+        const oldKmBonus = km <= 40000 ? 0.4 : 0;
+        const smoothKmBonus = 1.0 - ((km - 25000) / 35000) * 2.0;
+        delta += smoothKmBonus - oldKmBonus;
+      }
+
       // Jantes vérifiées manuellement
       if (d.wheels === '19_confirmed' && item.wheelStatus !== '19_confirmed') delta += 0.8;
       else if (d.wheels === '18' || d.wheels === '17') delta -= 1.5;
@@ -1279,6 +1287,15 @@ function buildHtmlDashboard({
       // Statut LCI vérifié manuellement
       if (d.lci === 'lci_confirmed' && item.lciStatus !== 'lci_confirmed') delta += 0.4;
       else if (d.lci === 'pre_lci') delta -= 2.0;
+
+      // Durée de garantie vérifiée manuellement
+      if (d.warranty) {
+        const w = String(d.warranty).toLowerCase();
+        const monthsMatch = w.match(/(\\d{2})\\s*mois/);
+        const months = monthsMatch ? Number(monthsMatch[1]) : 0;
+        if (months >= 36 || /\\b2029\\b|\\b2030\\b/.test(w)) delta += 0.5;
+        else if (months >= 24 || /\\b2028\\b/.test(w)) delta += 0.3;
+      }
 
       // Rapport historique
       if (d.histStatus === 'clean') delta += 0.6;
@@ -1312,8 +1329,13 @@ function buildHtmlDashboard({
       }
       delta += Math.min(1.5, manualOptBonus);
 
-      const score = Math.max(0, Math.min(10, Math.round((base + delta) * 10) / 10));
-      return { score, adjusted: Math.abs(delta) > 0.01 };
+      let score = Math.max(0, Math.min(10, Math.round((base + delta) * 10) / 10));
+      // Plafonne une pré-LCI à 7.0/10 max pour qu'elle ne talonne jamais une vraie LCI
+      if (d.lci === 'pre_lci' && score > 7.0) {
+        score = 7.0;
+      }
+      const adjusted = Math.abs(score - base) > 0.01;
+      return { score, adjusted };
     };
 
     const getAiConfig = () => {
