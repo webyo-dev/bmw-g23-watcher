@@ -1163,15 +1163,23 @@ function buildHtmlDashboard({
         <div class="field">
           <label for="aiProvider">Fournisseur &amp; modèle IA</label>
           <select id="aiProvider">
-            <option value="gemini:gemini-2.5-pro">Google Gemini — 2.5 Pro (plus puissant)</option>
-            <option value="gemini:gemini-2.5-flash">Google Gemini — 2.5 Flash (rapide / gratuit)</option>
-            <option value="gemini:custom">Google Gemini — autre modèle (personnalisé)</option>
-            <option value="openai:gpt-4o-mini">OpenAI — gpt-4o-mini</option>
+            <option value="custom_openai:gemini-4-neon">OpenAI Compatible — gemini-4-neon</option>
+            <option value="custom_openai:gemini-4-carbon">OpenAI Compatible — gemini-4-carbon</option>
+            <option value="custom_openai:gemini-4-argon">OpenAI Compatible — gemini-4-argon</option>
+            <option value="custom_openai:gemini-4-hydrogen">OpenAI Compatible — gemini-4-hydrogen</option>
+            <option value="custom_openai:custom">OpenAI Compatible — autre modèle</option>
+            <option value="gemini:gemini-2.5-pro">Google Gemini officiel — 2.5 Pro</option>
+            <option value="gemini:gemini-2.5-flash">Google Gemini officiel — 2.5 Flash</option>
+            <option value="openai:gpt-4o-mini">OpenAI officiel — gpt-4o-mini</option>
           </select>
         </div>
+        <div class="field" id="aiBaseUrlWrap" style="display:none;">
+          <label for="aiBaseUrl">Base URL (OpenAI-compatible)</label>
+          <input type="url" id="aiBaseUrl" placeholder="https://api.vibi.top/v1" />
+        </div>
         <div class="field" id="aiCustomModelWrap" style="display:none;">
-          <label for="aiCustomModel">Nom exact du modèle Gemini</label>
-          <input type="text" id="aiCustomModel" placeholder="ex: gemini-2.5-pro, gemini-3-pro-preview" />
+          <label for="aiCustomModel">Nom exact du modèle</label>
+          <input type="text" id="aiCustomModel" placeholder="ex: gemini-4-neon" />
         </div>
         <div class="field">
           <label for="aiApiKey">Clé API</label>
@@ -1300,8 +1308,39 @@ function buildHtmlDashboard({
         document.getElementById('aiConfigModal').classList.add('open');
         throw new Error('NO_KEY');
       }
-      const rawProvider = cfg.provider || 'gemini:gemini-2.5-pro';
+      const rawProvider = cfg.provider || 'custom_openai:gemini-4-neon';
       const [engine, presetModel] = rawProvider.includes(':') ? rawProvider.split(':') : [rawProvider, rawProvider === 'openai' ? 'gpt-4o-mini' : 'gemini-2.5-flash'];
+      if (engine === 'custom_openai') {
+        const baseUrl = String(cfg.baseUrl || 'https://api.vibi.top/v1').trim().replace(/\\/+$/, '');
+        const modelId = presetModel === 'custom'
+          ? (cfg.customModel || 'gemini-4-carbon').trim()
+          : (presetModel || 'gemini-4-carbon').trim();
+        const res = await fetch(baseUrl + '/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + cfg.apiKey
+          },
+          body: JSON.stringify({
+            model: modelId,
+            temperature: 0.3,
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userPrompt }
+            ]
+          })
+        });
+        if (!res.ok) {
+          let detail = '';
+          try {
+            const errJson = await res.json();
+            detail = errJson?.error?.message ? ' — ' + errJson.error.message : '';
+          } catch {}
+          throw new Error('Custom OpenAI (' + modelId + ') HTTP ' + res.status + detail);
+        }
+        const data = await res.json();
+        return data?.choices?.[0]?.message?.content || 'Aucune réponse.';
+      }
       if (engine === 'gemini') {
         let modelId = presetModel === 'custom'
           ? (cfg.customModel || 'gemini-2.5-pro').trim()
@@ -1350,16 +1389,21 @@ function buildHtmlDashboard({
       return data?.choices?.[0]?.message?.content || 'Aucune réponse.';
     }
 
+    function updateAiModalFields(selVal) {
+      document.getElementById('aiBaseUrlWrap').style.display = selVal.startsWith('custom_openai:') ? 'block' : 'none';
+      document.getElementById('aiCustomModelWrap').style.display = (selVal === 'custom_openai:custom' || selVal === 'gemini:custom') ? 'block' : 'none';
+    }
+
     function populateAiConfigModal(cfg) {
       const sel = document.getElementById('aiProvider');
-      const wrap = document.getElementById('aiCustomModelWrap');
       const val = cfg.provider === 'gemini'
         ? 'gemini:gemini-2.5-flash'
-        : (cfg.provider === 'openai' ? 'openai:gpt-4o-mini' : (cfg.provider || 'gemini:gemini-2.5-pro'));
+        : (cfg.provider === 'openai' ? 'openai:gpt-4o-mini' : (cfg.provider || 'custom_openai:gemini-4-neon'));
       sel.value = val;
+      document.getElementById('aiBaseUrl').value = cfg.baseUrl || 'https://api.vibi.top/v1';
       document.getElementById('aiCustomModel').value = cfg.customModel || '';
       document.getElementById('aiApiKey').value = cfg.apiKey || '';
-      wrap.style.display = val === 'gemini:custom' ? 'block' : 'none';
+      updateAiModalFields(val);
     }
 
     const mergedOptions = (item) => {
@@ -1665,15 +1709,16 @@ function buildHtmlDashboard({
       document.getElementById('aiConfigModal').classList.add('open');
     });
     document.getElementById('aiProvider').addEventListener('change', (e) => {
-      document.getElementById('aiCustomModelWrap').style.display = e.target.value === 'gemini:custom' ? 'block' : 'none';
+      updateAiModalFields(e.target.value);
     });
     document.getElementById('closeAiConfig').addEventListener('click', () => document.getElementById('aiConfigModal').classList.remove('open'));
     document.getElementById('aiConfigModal').addEventListener('click', (e) => { if (e.target.id === 'aiConfigModal') e.currentTarget.classList.remove('open'); });
     document.getElementById('saveAiConfig').addEventListener('click', () => {
       const provider = document.getElementById('aiProvider').value;
+      const baseUrl = document.getElementById('aiBaseUrl').value.trim();
       const customModel = document.getElementById('aiCustomModel').value.trim();
       const apiKey = document.getElementById('aiApiKey').value.trim();
-      saveAiConfig({ provider, customModel, apiKey });
+      saveAiConfig({ provider, baseUrl, customModel, apiKey });
       document.getElementById('aiConfigModal').classList.remove('open');
     });
     document.getElementById('clearAiConfig').addEventListener('click', () => {
