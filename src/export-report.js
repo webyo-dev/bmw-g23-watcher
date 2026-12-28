@@ -1039,6 +1039,16 @@ function buildHtmlDashboard({
       </div>
       <form id="detailsForm">
         <input type="hidden" id="dKey" />
+        <div class="form-section" style="padding:12px;border-radius:10px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.28);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <h4 style="margin:0;color:#93c5fd;">Import intelligent (coller du texte → pré-remplissage IA)</h4>
+            <button type="button" class="btn-ai" id="runAutoFillAi">✨ Auto-remplir par IA</button>
+          </div>
+          <div class="field">
+            <textarea id="dRawPaste" placeholder="Collez ici une fiche technique, un décodage VIN, une description complète, un mail vendeur ou un rapport Histovec / CarVertical / Autoviza..."></textarea>
+          </div>
+          <div id="dAutoFillStatus" style="display:none;margin-top:8px;font-size:0.8rem;color:#6ee7b7;"></div>
+        </div>
         <div class="form-section">
           <h4>Informations vérifiées</h4>
           <div class="form-grid">
@@ -1590,6 +1600,10 @@ function buildHtmlDashboard({
       document.getElementById('dOwners').value = d.owners || '';
       document.getElementById('dOrigin').value = d.origin || '';
       document.getElementById('dHistUrl').value = d.histUrl || '';
+      document.getElementById('dRawPaste').value = d.rawPasted || '';
+      const afStatus = document.getElementById('dAutoFillStatus');
+      afStatus.style.display = 'none';
+      afStatus.textContent = '';
       document.getElementById('dNotes').value = d.notes || '';
       const activeOpts = new Set(Array.isArray(d.options) ? d.options : []);
       dOptionsGrid.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
@@ -1727,6 +1741,93 @@ function buildHtmlDashboard({
       document.getElementById('aiConfigModal').classList.remove('open');
     });
 
+    document.getElementById('runAutoFillAi').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const statusEl = document.getElementById('dAutoFillStatus');
+      const rawText = document.getElementById('dRawPaste').value.trim();
+      if (!rawText) {
+        statusEl.style.display = 'block';
+        statusEl.style.color = '#fcd34d';
+        statusEl.textContent = 'Collez d’abord du texte dans le champ ci-dessus.';
+        return;
+      }
+      btn.disabled = true;
+      statusEl.style.display = 'block';
+      statusEl.style.color = '#93c5fd';
+      statusEl.textContent = 'Analyse IA du texte et pré-remplissage en cours...';
+      try {
+        const sys = 'Tu es un extracteur de données strict spécialisé BMW Série 4 Cabriolet G23 LCI. Analyse le texte fourni (fiche technique, décodage VIN/codes S0xxx, description, mail vendeur, Histovec/CarVertical/Autoviza) et réponds EXCLUSIVEMENT avec un objet JSON valide (aucun texte autour) respectant ce schéma exact :'
+          + '{"mec":"YYYY-MM ou null","lci":"lci_confirmed|pre_lci|null","wheels":"19_confirmed|18|17|null","color":"string ou null","histStatus":"clean|warn|issue|null","owners":"1|2|3+|null","origin":"FR|DE|BE|OTHER|null","histUrl":"URL ou null","options":["liste exacte parmi: ' + MANUAL_OPTIONS_LIST.join(', ') + '"],"notesSummary":"1 phrase utile max 160 car ou null"}';
+        const reply = await callUserAi(sys, rawText.slice(0, 12000));
+        const cleaned = String(reply || '').trim().replace(/^\\x60{3}(?:json)?\\s*/i, '').replace(/\\s*\\x60{3}$/i, '').trim();
+        const jsonMatch = cleaned.match(/\\{[\\s\\S]*\\}/);
+        const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleaned);
+
+        let updatedCount = 0;
+        if (parsed.mec && /^\\d{4}-\\d{2}$/.test(String(parsed.mec).trim())) {
+          document.getElementById('dMec').value = String(parsed.mec).trim();
+          updatedCount++;
+        }
+        if (['lci_confirmed', 'pre_lci'].includes(parsed.lci)) {
+          document.getElementById('dLci').value = parsed.lci;
+          updatedCount++;
+        }
+        if (['19_confirmed', '18', '17'].includes(parsed.wheels)) {
+          document.getElementById('dWheels').value = parsed.wheels;
+          updatedCount++;
+        }
+        if (parsed.color && String(parsed.color).trim()) {
+          document.getElementById('dColor').value = String(parsed.color).trim();
+          updatedCount++;
+        }
+        if (['clean', 'warn', 'issue'].includes(parsed.histStatus)) {
+          document.getElementById('dHistStatus').value = parsed.histStatus;
+          updatedCount++;
+        }
+        if (['1', '2', '3+'].includes(String(parsed.owners))) {
+          document.getElementById('dOwners').value = String(parsed.owners);
+          updatedCount++;
+        }
+        if (['FR', 'DE', 'BE', 'OTHER'].includes(parsed.origin)) {
+          document.getElementById('dOrigin').value = parsed.origin;
+          updatedCount++;
+        }
+        if (parsed.histUrl && /^https?:\\/\\//i.test(String(parsed.histUrl).trim())) {
+          document.getElementById('dHistUrl').value = String(parsed.histUrl).trim();
+          updatedCount++;
+        }
+        if (Array.isArray(parsed.options) && parsed.options.length > 0) {
+          const wanted = new Set(parsed.options.map((o) => String(o).toLowerCase().trim()));
+          dOptionsGrid.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+            if (wanted.has(cb.value.toLowerCase())) {
+              if (!cb.checked) updatedCount++;
+              cb.checked = true;
+            }
+          });
+        }
+        if (parsed.notesSummary && String(parsed.notesSummary).trim()) {
+          const noteEl = document.getElementById('dNotes');
+          const addition = String(parsed.notesSummary).trim();
+          if (!noteEl.value.includes(addition)) {
+            noteEl.value = noteEl.value.trim() ? noteEl.value.trim() + '\\n' + addition : addition;
+            updatedCount++;
+          }
+        }
+
+        statusEl.style.color = '#6ee7b7';
+        statusEl.textContent = '✅ ' + updatedCount + ' champ(s) / option(s) pré-remplis — vérifiez puis cliquez Enregistrer.';
+      } catch (err) {
+        if (err.message === 'NO_KEY') {
+          statusEl.style.display = 'none';
+        } else {
+          statusEl.style.color = '#fca5a5';
+          statusEl.textContent = 'Erreur auto-remplissage : ' + err.message;
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
     document.getElementById('runListingAi').addEventListener('click', async (e) => {
       const btn = e.currentTarget;
       const key = document.getElementById('dKey').value;
@@ -1832,6 +1933,7 @@ function buildHtmlDashboard({
         owners: document.getElementById('dOwners').value,
         origin: document.getElementById('dOrigin').value,
         histUrl: document.getElementById('dHistUrl').value.trim(),
+        rawPasted: document.getElementById('dRawPaste').value.trim(),
         notes: document.getElementById('dNotes').value.trim(),
         options: checkedOptions
       };
