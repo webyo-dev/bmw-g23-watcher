@@ -1217,7 +1217,8 @@ function buildHtmlDashboard({
     const DETAILS_STORAGE_KEY = 'bmw_g23_details_v1';
     const AI_CONFIG_STORAGE_KEY = 'bmw_g23_ai_config_v1';
     const MANUAL_OPTIONS_LIST = [
-      'BMW Curved Display / OS 8.5',
+      'BMW Curved Display',
+      'BMW OS 8.5 (LCI uniquement)',
       'Pack M Sport Pro',
       'Chauffe-nuque (Air Collar)',
       'Harman Kardon',
@@ -1303,7 +1304,9 @@ function buildHtmlDashboard({
           (ol.includes('sièges chauffants') && a.includes('chauffant')) ||
           (ol.includes('accès confort') && a.includes('confort')) ||
           (ol.includes('stop & go') && (a.includes('stop & go') || a.includes('acc+'))) ||
-          (ol.includes('drive assist pro') && a.includes('drive assist pro'))
+          (ol.includes('drive assist pro') && a.includes('drive assist pro')) ||
+          (ol.includes('os 8.5') && a.includes('os 8.5')) ||
+          (ol.includes('curved display') && a.includes('curved'))
         );
         if (!alreadyAuto) manualOptBonus += 0.4;
       }
@@ -1622,6 +1625,7 @@ function buildHtmlDashboard({
       dOptionsGrid.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
         cb.checked = activeOpts.has(cb.value);
       });
+      syncOs85Availability();
       const aiOut = document.getElementById('dAiOutput');
       if (d.aiSummary) {
         aiOut.classList.remove('error');
@@ -1724,6 +1728,19 @@ function buildHtmlDashboard({
       }
     });
 
+    function syncOs85Availability() {
+      const isPreLci = document.getElementById('dLci').value === 'pre_lci';
+      dOptionsGrid.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+        if (cb.value.includes('OS 8.5')) {
+          cb.disabled = isPreLci;
+          if (isPreLci) cb.checked = false;
+          cb.parentElement.style.opacity = isPreLci ? '0.45' : '1';
+          cb.parentElement.title = isPreLci ? 'Impossible sur une pré-LCI : OS 8 uniquement' : '';
+        }
+      });
+    }
+    document.getElementById('dLci').addEventListener('change', syncOs85Availability);
+
     document.getElementById('closeDetails').addEventListener('click', () => document.getElementById('detailsModal').classList.remove('open'));
     document.getElementById('cancelDetails').addEventListener('click', () => document.getElementById('detailsModal').classList.remove('open'));
     document.getElementById('closeCompare').addEventListener('click', () => document.getElementById('compareModal').classList.remove('open'));
@@ -1815,14 +1832,17 @@ function buildHtmlDashboard({
           updatedCount++;
         }
         if (Array.isArray(parsed.options) && parsed.options.length > 0) {
+          const isPreLci = document.getElementById('dLci').value === 'pre_lci';
           const wanted = new Set(parsed.options.map((o) => String(o).toLowerCase().trim()));
           dOptionsGrid.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+            if (isPreLci && cb.value.includes('OS 8.5')) return;
             if (wanted.has(cb.value.toLowerCase())) {
               if (!cb.checked) updatedCount++;
               cb.checked = true;
             }
           });
         }
+        syncOs85Availability();
         if (parsed.notesSummary && String(parsed.notesSummary).trim()) {
           const noteEl = document.getElementById('dNotes');
           const addition = String(parsed.notesSummary).trim();
@@ -1875,7 +1895,7 @@ function buildHtmlDashboard({
           notesUtilisateur: d.notes || '',
           descriptionComplete: item.description || ''
         }, null, 2);
-        const sys = 'Tu es un expert acheteur BMW indépendant spécialisé Série 4 Cabriolet G23 LCI. Analyse l\\'annonce complète de façon concise et pragmatique en français avec 4 sections courtes : 1) Verdict global (/10 et positionnement prix/km vs médiane), 2) Points forts réels, 3) Risques / points suspects ou manquants (pré-LCI, jantes, import, frais cachés, historique), 4) 3 questions précises à poser au vendeur.';
+        const sys = 'Tu es un expert acheteur BMW indépendant spécialisé Série 4 Cabriolet G23 LCI. Règle clé : le Curved Display existe sur les dernières pré-LCI (OS 8) ET sur les LCI (OS 8.5) ; une pré-LCI ne peut JAMAIS avoir OS 8.5. Analyse l\\'annonce complète de façon concise et pragmatique en français avec 4 sections courtes : 1) Verdict global (/10 et positionnement prix/km vs médiane), 2) Points forts réels, 3) Risques / points suspects ou manquants (pré-LCI, OS 8 vs OS 8.5, jantes, import, frais cachés, historique), 4) 3 questions précises à poser au vendeur.';
         const reply = await callUserAi(sys, prompt);
         out.textContent = reply;
         detailsMap[key] = { ...getDetail(key), aiSummary: reply };
@@ -1924,7 +1944,7 @@ function buildHtmlDashboard({
             description: (item.description || '').slice(0, 700)
           };
         });
-        const sys = 'Tu es un expert acheteur BMW indépendant spécialisé Série 4 Cabriolet G23 LCI. Compare ces modèles de façon claire, directe et utile en français : 1) Classement recommandé (#1, #2...) avec justification chiffrée (prix, km, année, options, historique), 2) Laquelle choisir selon la priorité (meilleur rapport qualité/prix vs la mieux équipée vs la plus récente), 3) Points de négociation ou pièges à vérifier avant l\\'achat.';
+        const sys = 'Tu es un expert acheteur BMW indépendant spécialisé Série 4 Cabriolet G23 LCI. Règle clé : le Curved Display existe sur pré-LCI (OS 8) et LCI (OS 8.5), mais OS 8.5 est exclusif aux LCI (mars 2024+). Compare ces modèles de façon claire, directe et utile en français : 1) Classement recommandé (#1, #2...) avec justification chiffrée (prix, km, année, options, historique), 2) Laquelle choisir selon la priorité (meilleur rapport qualité/prix vs la mieux équipée vs la plus récente), 3) Points de négociation ou pièges à vérifier avant l\\'achat.';
         const reply = await callUserAi(sys, JSON.stringify({ prixMedianMarcheEur: DATA.medianPrice, modeles: payloadCmp }, null, 2));
         out.textContent = reply;
       } catch (err) {

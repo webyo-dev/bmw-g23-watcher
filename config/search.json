@@ -169,6 +169,7 @@
     "belowMedianPrice5PctBonus": 1.0,
     "belowMedianPrice10PctBonus": 2.0,
     "desirableOptions": [
+      { "label": "BMW OS 8.5", "pattern": "\\bos\\s*8\\.5\\b|\\bidrive\\s*8\\.5\\b", "bonus": 0.5 },
       { "label": "Jantes 19\"", "pattern": "\\b19\\s*(?:\"|''|pouces?\\b|zoll\\b)|\\bjantes?\\s*(?:m\\s*)?(?:alu\\s*)?(?:alliage\\s*)?19\\b|\\b(?:791|792|797|860|995)\\s*m\\b", "bonus": 0.8 },
       { "label": "Chauffage de nuque (Air Collar)", "pattern": "chauffe[\\s-]nuque|air\\s*collar|nackenw[aä]rmer", "bonus": 0.5 },
       { "label": "Harman Kardon", "pattern": "harman[\\s-]?kardon", "bonus": 0.5 },
