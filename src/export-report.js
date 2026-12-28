@@ -1077,6 +1077,10 @@ function buildHtmlDashboard({
               <label for="dColor">Couleur réelle</label>
               <input type="text" id="dColor" placeholder="ex: Saphirschwarz 475" />
             </div>
+            <div class="field">
+              <label for="dWarranty">Durée de garantie</label>
+              <input type="text" id="dWarranty" placeholder="ex: 24 mois BMW BPS, 05/2029" />
+            </div>
           </div>
         </div>
 
@@ -1477,11 +1481,15 @@ function buildHtmlDashboard({
         : (effWheels === '18' || effWheels === '17'
           ? '<span class="opt hist-bad">🛞 Jantes ' + esc(effWheels) + '"</span>'
           : '<span class="opt" style="background:rgba(245,158,11,0.14);border-color:rgba(245,158,11,0.34);color:#fcd34d;">🛞 Jantes à vérifier</span>');
-      let histBadge = '';
-      if (d.histStatus === 'clean') histBadge = '<span class="opt hist-ok">🧾 Hist. OK</span>';
-      else if (d.histStatus === 'warn') histBadge = '<span class="opt hist-warn">⚠️ Hist. à éclaircir</span>';
-      else if (d.histStatus === 'issue') histBadge = '<span class="opt hist-bad">❌ Hist. alerte</span>';
-      const opts = [lciBadge, wheelBadge, histBadge].filter(Boolean).concat(
+      const histBadge = d.histStatus === 'clean'
+        ? '<span class="opt hist-ok">🧾 Hist. OK</span>'
+        : (d.histStatus === 'warn'
+          ? '<span class="opt hist-warn">⚠️ Hist. à éclaircir</span>'
+          : (d.histStatus === 'issue' ? '<span class="opt hist-bad">❌ Hist. alerte</span>' : ''));
+      const warrantyBadge = d.warranty
+        ? '<span class="opt" style="background:rgba(16,185,129,0.14);border-color:rgba(16,185,129,0.34);color:#6ee7b7;">🛡️ ' + esc(d.warranty) + '</span>'
+        : '';
+      const opts = [lciBadge, wheelBadge, histBadge, warrantyBadge].filter(Boolean).concat(
         mergedOptions(item).filter((o) => !o.toLowerCase().includes('jantes 19')).slice(0, 4)
           .map((o) => '<span class="opt">' + esc(o) + '</span>')
       ).join('');
@@ -1490,7 +1498,7 @@ function buildHtmlDashboard({
       const stClass = st ? ' status-' + st : '';
       const keyAttr = esc(item.key);
       const isCompared = compareKeys.includes(item.key);
-      const hasCustom = Boolean(d.mec || d.lci || d.wheels || d.histStatus || d.histUrl || d.notes || (d.options && d.options.length));
+      const hasCustom = Boolean(d.mec || d.lci || d.wheels || d.warranty || d.histStatus || d.histUrl || d.notes || (d.options && d.options.length));
 
       return '<article class="card' + stClass + '">'
         + '<div class="card-top">'
@@ -1598,6 +1606,7 @@ function buildHtmlDashboard({
       document.getElementById('dLci').value = d.lci || '';
       document.getElementById('dWheels').value = d.wheels || '';
       document.getElementById('dColor').value = d.color || '';
+      document.getElementById('dWarranty').value = d.warranty || '';
       document.getElementById('dHistStatus').value = d.histStatus || '';
       document.getElementById('dOwners').value = d.owners || '';
       document.getElementById('dOrigin').value = d.origin || '';
@@ -1648,6 +1657,7 @@ function buildHtmlDashboard({
         ['LCI', (i) => effectiveLci(i) === 'lci_confirmed' ? '✅ LCI confirmé' : (effectiveLci(i) === 'pre_lci' ? '❌ Pré-LCI' : 'À vérifier')],
         ['Jantes', (i) => effectiveWheels(i) === '19_confirmed' ? '✅ 19" confirmées' : (effectiveWheels(i) === '18' || effectiveWheels(i) === '17' ? '❌ ' + esc(effectiveWheels(i)) + '"' : 'À vérifier')],
         ['Couleur', (i) => esc(getDetail(i.key).color || i.color || 'Noir')],
+        ['Garantie', (i) => esc(getDetail(i.key).warranty || 'N/C')],
         ['Score /10', (i) => { const si = effectiveScoreInfo(i); return '<strong>' + si.score.toFixed(1) + '/10' + (si.adjusted ? ' ✦' : '') + '</strong>'; }],
         ['Rapport historique', (i) => {
           const d = getDetail(i.key);
@@ -1759,7 +1769,7 @@ function buildHtmlDashboard({
       statusEl.textContent = 'Analyse IA du texte et pré-remplissage en cours...';
       try {
         const sys = 'Tu es un extracteur de données strict spécialisé BMW Série 4 Cabriolet G23 LCI. Analyse le texte fourni (fiche technique, décodage VIN/codes S0xxx, description, mail vendeur, Histovec/CarVertical/Autoviza) et réponds EXCLUSIVEMENT avec un objet JSON valide (aucun texte autour) respectant ce schéma exact :'
-          + '{"mec":"YYYY-MM ou null","lci":"lci_confirmed|pre_lci|null","wheels":"19_confirmed|18|17|null","color":"string ou null","histStatus":"clean|warn|issue|null","owners":"1|2|3+|null","origin":"FR|DE|BE|OTHER|null","histUrl":"URL ou null","options":["liste exacte parmi: ' + MANUAL_OPTIONS_LIST.join(', ') + '"],"notesSummary":"1 phrase utile max 160 car ou null"}';
+          + '{"mec":"YYYY-MM ou null","lci":"lci_confirmed|pre_lci|null","wheels":"19_confirmed|18|17|null","color":"string ou null","warranty":"durée ou date fin garantie ou null","histStatus":"clean|warn|issue|null","owners":"1|2|3+|null","origin":"FR|DE|BE|OTHER|null","histUrl":"URL ou null","options":["liste exacte parmi: ' + MANUAL_OPTIONS_LIST.join(', ') + '"],"notesSummary":"1 phrase utile max 160 car ou null"}';
         const reply = await callUserAi(sys, rawText.slice(0, 12000));
         const cleaned = String(reply || '').trim().replace(/^\\x60{3}(?:json)?\\s*/i, '').replace(/\\s*\\x60{3}$/i, '').trim();
         const jsonMatch = cleaned.match(/\\{[\\s\\S]*\\}/);
@@ -1780,6 +1790,10 @@ function buildHtmlDashboard({
         }
         if (parsed.color && String(parsed.color).trim()) {
           document.getElementById('dColor').value = String(parsed.color).trim();
+          updatedCount++;
+        }
+        if (parsed.warranty && String(parsed.warranty).trim()) {
+          document.getElementById('dWarranty').value = String(parsed.warranty).trim();
           updatedCount++;
         }
         if (['clean', 'warn', 'issue'].includes(parsed.histStatus)) {
@@ -1851,6 +1865,7 @@ function buildHtmlDashboard({
           moteur: item.engine,
           source: item.source,
           couleur: d.color || item.color,
+          garantie: d.warranty || 'N/C',
           statutLci: effectiveLci(item),
           statutJantes: effectiveWheels(item),
           optionsDetecteesOuValidees: mergedOptions(item),
@@ -1900,6 +1915,7 @@ function buildHtmlDashboard({
             noteActuelle: effectiveScoreInfo(item).score,
             lci: effectiveLci(item),
             jantes: effectiveWheels(item),
+            garantie: d.warranty || 'N/C',
             options: mergedOptions(item),
             rapportHistorique: { statut: d.histStatus || 'non_verifie', proprietaires: d.owners || 'N/C', origine: d.origin || 'N/C' },
             notes: d.notes || '',
@@ -1931,6 +1947,7 @@ function buildHtmlDashboard({
         lci: document.getElementById('dLci').value,
         wheels: document.getElementById('dWheels').value,
         color: document.getElementById('dColor').value.trim(),
+        warranty: document.getElementById('dWarranty').value.trim(),
         histStatus: document.getElementById('dHistStatus').value,
         owners: document.getElementById('dOwners').value,
         origin: document.getElementById('dOrigin').value,
