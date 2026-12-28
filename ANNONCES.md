@@ -1,6 +1,6 @@
 # BMW Série 4 Cabriolet (G23) — Toutes les annonces
 
-> Mis à jour le **28/12/2026 01:00:32** (heure de Paris) · Critères : G23 Cabriolet **LCI** · `>= 2024-03` · Pack M Sport · Noir · `< 48 000 €`
+> Mis à jour le **28/12/2026 01:06:50** (heure de Paris) · Critères : G23 Cabriolet **LCI** · `>= 2024-03` · Pack M Sport · Noir · `< 48 000 €`
 
 | Indicateur | Valeur |
 | --- | --- |

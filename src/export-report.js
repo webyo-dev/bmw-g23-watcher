@@ -1303,9 +1303,12 @@ function buildHtmlDashboard({
       const rawProvider = cfg.provider || 'gemini:gemini-2.5-pro';
       const [engine, presetModel] = rawProvider.includes(':') ? rawProvider.split(':') : [rawProvider, rawProvider === 'openai' ? 'gpt-4o-mini' : 'gemini-2.5-flash'];
       if (engine === 'gemini') {
-        const modelId = presetModel === 'custom'
-          ? (cfg.customModel || 'gemini-2.5-pro')
-          : (presetModel || 'gemini-2.5-pro');
+        let modelId = presetModel === 'custom'
+          ? (cfg.customModel || 'gemini-2.5-pro').trim()
+          : (presetModel || 'gemini-2.5-pro').trim();
+        if (/2\.5\s*pro/i.test(modelId) && /google|gemini/i.test(modelId)) modelId = 'gemini-2.5-pro';
+        else if (/2\.5\s*flash/i.test(modelId) && /google|gemini/i.test(modelId)) modelId = 'gemini-2.5-flash';
+        else if (/^models\//i.test(modelId)) modelId = modelId.replace(/^models\//i, '');
         const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelId) + ':generateContent?key=' + encodeURIComponent(cfg.apiKey);
         const res = await fetch(url, {
           method: 'POST',
@@ -1316,7 +1319,14 @@ function buildHtmlDashboard({
             generationConfig: { temperature: 0.3 }
           })
         });
-        if (!res.ok) throw new Error('Gemini (' + modelId + ') HTTP ' + res.status);
+        if (!res.ok) {
+          let detail = '';
+          try {
+            const errJson = await res.json();
+            detail = errJson?.error?.message ? ' — ' + errJson.error.message : '';
+          } catch {}
+          throw new Error('Gemini (' + modelId + ') HTTP ' + res.status + detail);
+        }
         const data = await res.json();
         return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Aucune réponse.';
       }

@@ -516,7 +516,7 @@
         <h1>BMW Série 4 Cabriolet (G23) — Veille</h1>
         <div class="subtitle">G23 Cabriolet LCI · &ge; 2024-03 · Pack M Sport · Noir · &lt; 48 000 €</div>
       </div>
-      <div class="badge-updated">Mis à jour : 28/12/2026 01:00:32 (Paris)</div>
+      <div class="badge-updated">Mis à jour : 28/12/2026 01:06:50 (Paris)</div>
     </header>
 
     <div class="kpis">
@@ -928,9 +928,12 @@
       const rawProvider = cfg.provider || 'gemini:gemini-2.5-pro';
       const [engine, presetModel] = rawProvider.includes(':') ? rawProvider.split(':') : [rawProvider, rawProvider === 'openai' ? 'gpt-4o-mini' : 'gemini-2.5-flash'];
       if (engine === 'gemini') {
-        const modelId = presetModel === 'custom'
-          ? (cfg.customModel || 'gemini-2.5-pro')
-          : (presetModel || 'gemini-2.5-pro');
+        let modelId = presetModel === 'custom'
+          ? (cfg.customModel || 'gemini-2.5-pro').trim()
+          : (presetModel || 'gemini-2.5-pro').trim();
+        if (/2.5s*pro/i.test(modelId) && /google|gemini/i.test(modelId)) modelId = 'gemini-2.5-pro';
+        else if (/2.5s*flash/i.test(modelId) && /google|gemini/i.test(modelId)) modelId = 'gemini-2.5-flash';
+        else if (/^models//i.test(modelId)) modelId = modelId.replace(/^models//i, '');
         const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelId) + ':generateContent?key=' + encodeURIComponent(cfg.apiKey);
         const res = await fetch(url, {
           method: 'POST',
@@ -941,7 +944,14 @@
             generationConfig: { temperature: 0.3 }
           })
         });
-        if (!res.ok) throw new Error('Gemini (' + modelId + ') HTTP ' + res.status);
+        if (!res.ok) {
+          let detail = '';
+          try {
+            const errJson = await res.json();
+            detail = errJson?.error?.message ? ' — ' + errJson.error.message : '';
+          } catch {}
+          throw new Error('Gemini (' + modelId + ') HTTP ' + res.status + detail);
+        }
         const data = await res.json();
         return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Aucune réponse.';
       }
