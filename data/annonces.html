@@ -565,7 +565,7 @@
         <h1>BMW Série 4 Cabriolet (G23) — Veille</h1>
         <div class="subtitle">G23 Cabriolet LCI · &ge; 2024-03 · Pack M Sport · Noir · &lt; 48 000 €</div>
       </div>
-      <div class="badge-updated">Mis à jour : 28/12/2026 02:38:31 (Paris)</div>
+      <div class="badge-updated">Mis à jour : 28/12/2026 23:56:24 (Paris)</div>
     </header>
 
     <div class="kpis">
@@ -578,12 +578,12 @@
     </div>
 
     
-    <section class="comparator">
+    <section class="comparator" id="comparatorSection">
       <div class="comp-header">
         <h2>Comparatif automatique — Meilleures affaires</h2>
-        <span class="comp-sub">Calculé gratuitement à chaque mise à jour (score, prix/km, récence, options)</span>
+        <span class="comp-sub">Mis à jour en direct avec vos fiches, options, garanties et annonces masquées</span>
       </div>
-      <div class="comp-grid">
+      <div class="comp-grid" id="comparatorGrid">
         <article class="comp-card">
           <div class="comp-badge">🏆 Meilleur choix global</div>
           <a class="comp-title" href="https://www.leboncoin.fr/ad/voitures/3332243991" target="_blank" rel="noopener noreferrer">BMW SERIE 4 G23 420i 2.0 184 cv M Sport - Garantie 2029 - Pack carbone - Caméra 360 - Attelage électrique</a>
@@ -1250,7 +1250,120 @@
         + '</article>';
     }
 
+    function renderComparator() {
+      const section = document.getElementById('comparatorSection');
+      const grid = document.getElementById('comparatorGrid');
+      if (!section || !grid) return;
+
+      // Exclut les annonces masquées manuellement
+      let pool = DATA.eligible.filter((i) => getStatus(i.key) !== 'hidden');
+      // Si des non pré-LCI existent, on privilégie les vraies LCI / non exclues pour les podiums
+      const lciPool = pool.filter((i) => effectiveLci(i) !== 'pre_lci');
+      if (lciPool.length > 0) pool = lciPool;
+
+      if (pool.length === 0) {
+        section.style.display = 'none';
+        return;
+      }
+      section.style.display = 'block';
+
+      const medianPrice = DATA.medianPrice;
+      const minPrice = Math.min(...pool.map((r) => r.price));
+      const maxPrice = Math.max(...pool.map((r) => r.price), minPrice + 1);
+      const maxKm = Math.max(...pool.map((r) => r.mileage || 0), 1);
+
+      const analyze = (item) => {
+        const d = getDetail(item.key);
+        const effLci = effectiveLci(item);
+        const effWheels = effectiveWheels(item);
+        const effMec = effectiveMec(item);
+        const opts = mergedOptions(item);
+        const pros = [];
+        const checks = [];
+
+        if (typeof medianPrice === 'number' && item.price < medianPrice) {
+          const diff = medianPrice - item.price;
+          if (diff >= 500) pros.push(eur(diff) + ' sous la médiane (-' + Math.round((diff / medianPrice) * 100) + '%)');
+        }
+        if (item.priceDrop < 0) pros.push('Baisse récente de ' + eur(item.priceDrop));
+        if (typeof item.mileage === 'number' && item.mileage <= 20000) pros.push('Très faible km (' + km(item.mileage) + ')');
+        if (effLci === 'lci_confirmed') pros.push('LCI confirmé');
+        if (effWheels === '19_confirmed') pros.push('Jantes 19" confirmées');
+        if (d.warranty) pros.push('Garantie : ' + d.warranty);
+        if (d.histStatus === 'clean') pros.push('Rapport historique clean');
+        if (d.owners === '1') pros.push('1ère main');
+        if (opts.length > 0) pros.push(opts.length + ' option(s) clé(s)');
+
+        if (effWheels !== '19_confirmed' && effWheels !== '18' && effWheels !== '17') {
+          checks.push('Vérifier si jantes 19" (non précisé)');
+        }
+        if (String(effMec).includes('mois N/C')) checks.push('Préciser le mois exact de 1ère MEC');
+        if (effLci !== 'lci_confirmed') checks.push('Confirmer le statut LCI (volant méplat / OS 8.5)');
+        if (!d.histStatus) checks.push('Vérifier le rapport historique');
+        if (d.histStatus === 'warn' || d.histStatus === 'issue') checks.push('Point de vigilance sur l’historique');
+        if (checks.length === 0) checks.push('Tout semble validé — prêt à contacter le vendeur');
+
+        return { pros: pros.slice(0, 3), checks: checks.slice(0, 2) };
+      };
+
+      const picks = [];
+      const addPick = (badge, reason, item) => {
+        if (!item) return;
+        const a = analyze(item);
+        picks.push({ badge, reason, item, pros: a.pros, checks: a.checks });
+      };
+
+      const bestOverall = [...pool].sort((a, b) => effectiveScoreInfo(b).score - effectiveScoreInfo(a).score || a.price - b.price || (a.mileage ?? 9e9) - (b.mileage ?? 9e9))[0];
+      const bestOverallScore = effectiveScoreInfo(bestOverall);
+      addPick('🏆 Meilleur choix global', 'Score le plus élevé (' + bestOverallScore.score.toFixed(1) + '/10' + (bestOverallScore.adjusted ? ' ✦' : '') + ') parmi les ' + pool.length + ' annonces', bestOverall);
+
+      const kmPool = pool.filter((r) => typeof r.mileage === 'number' && r.mileage > 0);
+      const bestValue = [...(kmPool.length ? kmPool : pool)].sort((a, b) => {
+        const va = (1 - (a.price - minPrice) / Math.max(1, maxPrice - minPrice)) * 0.45 + (1 - (a.mileage ?? maxKm) / maxKm) * 0.35 + (effectiveScoreInfo(a).score / 10) * 0.2;
+        const vb = (1 - (b.price - minPrice) / Math.max(1, maxPrice - minPrice)) * 0.45 + (1 - (b.mileage ?? maxKm) / maxKm) * 0.35 + (effectiveScoreInfo(b).score / 10) * 0.2;
+        return vb - va || a.price - b.price;
+      })[0];
+      addPick('💎 Meilleur rapport prix / km', 'Compromis optimal entre prix (' + eur(bestValue.price) + '), km (' + km(bestValue.mileage) + ') et note', bestValue);
+
+      const cheapest = [...pool].sort((a, b) => a.price - b.price || (a.mileage ?? 9e9) - (b.mileage ?? 9e9))[0];
+      addPick('💰 Prix le plus bas', typeof medianPrice === 'number' ? eur(medianPrice - cheapest.price) + ' sous la médiane du marché' : 'Tarif d’entrée de la sélection', cheapest);
+
+      if (kmPool.length > 0) {
+        const lowestKm = [...kmPool].sort((a, b) => a.mileage - b.mileage || a.price - b.price)[0];
+        addPick('🛣️ Plus faible kilométrage', 'Seulement ' + km(lowestKm.mileage) + ' au compteur', lowestKm);
+      }
+
+      const newest = [...pool].sort((a, b) => String(effectiveMec(b)).localeCompare(String(effectiveMec(a))) || a.price - b.price)[0];
+      addPick('✨ Plus récente', '1ère mise en circulation : ' + effectiveMec(newest), newest);
+
+      const mostEquipped = [...pool].sort((a, b) => mergedOptions(b).length - mergedOptions(a).length || effectiveScoreInfo(b).score - effectiveScoreInfo(a).score || a.price - b.price)[0];
+      const optCnt = mergedOptions(mostEquipped).length;
+      if (optCnt > 0) {
+        addPick('🎁 Mieux équipée', optCnt + ' option(s) détectée(s) ou validée(s)', mostEquipped);
+      }
+
+      grid.innerHTML = picks.map((p) => {
+        const item = p.item;
+        const si = effectiveScoreInfo(item);
+        const delta = typeof medianPrice === 'number' ? item.price - medianPrice : null;
+        const deltaLabel = delta === null ? '' : (delta > 0 ? '+' : '') + eur(delta) + ' vs médiane';
+        return '<article class="comp-card">'
+          + '<div class="comp-badge">' + esc(p.badge) + '</div>'
+          + '<a class="comp-title" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">' + esc(item.title) + '</a>'
+          + '<div class="comp-reason">' + esc(p.reason) + '</div>'
+          + '<div class="comp-stats">'
+          +   '<span><strong>' + esc(eur(item.price)) + '</strong>' + (deltaLabel ? ' <small>' + esc(deltaLabel) + '</small>' : '') + '</span>'
+          +   '<span>' + esc(effectiveMec(item)) + ' · ' + esc(km(item.mileage)) + ' · <strong>' + si.score.toFixed(1) + '/10' + (si.adjusted ? ' ✦' : '') + '</strong></span>'
+          + '</div>'
+          + (p.pros.length ? '<div class="comp-list pros">' + p.pros.map((x) => '<div>✅ ' + esc(x) + '</div>').join('') + '</div>' : '')
+          + (p.checks.length ? '<div class="comp-list checks">' + p.checks.map((x) => '<div>🔎 ' + esc(x) + '</div>').join('') + '</div>' : '')
+          + '<a class="comp-cta" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">Ouvrir sur ' + esc(item.source) + ' →</a>'
+          + '</article>';
+      }).join('');
+    }
+
     function render() {
+      renderComparator();
       const q = document.getElementById('search').value.trim().toLowerCase();
       const sort = document.getElementById('sort').value;
 
