@@ -1223,6 +1223,7 @@ function buildHtmlDashboard({
       'Accès Confort',
       'Sièges chauffants',
       'Volant chauffant',
+      'ACC+S&G Drive Assist Pro',
       'Garantie BMW Premium Selection'
     ];
     let triageMap = {};
@@ -1295,7 +1296,8 @@ function buildHtmlDashboard({
           (ol.includes('anti-remous') && a.includes('remous')) ||
           (ol.includes('m sport pro') && a.includes('m sport pro')) ||
           (ol.includes('sièges chauffants') && a.includes('chauffant')) ||
-          (ol.includes('accès confort') && a.includes('confort'))
+          (ol.includes('accès confort') && a.includes('confort')) ||
+          (ol.includes('drive assist pro') && (a.includes('drive assist pro') || a.includes('acc')))
         );
         if (!alreadyAuto) manualOptBonus += 0.4;
       }
