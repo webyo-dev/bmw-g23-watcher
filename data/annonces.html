@@ -516,7 +516,7 @@
         <h1>BMW Série 4 Cabriolet (G23) — Veille</h1>
         <div class="subtitle">G23 Cabriolet LCI · &ge; 2024-03 · Pack M Sport · Noir · &lt; 48 000 €</div>
       </div>
-      <div class="badge-updated">Mis à jour : 28/12/2026 01:48:19 (Paris)</div>
+      <div class="badge-updated">Mis à jour : 28/12/2026 01:49:16 (Paris)</div>
     </header>
 
     <div class="kpis">
@@ -852,7 +852,8 @@
       'Accès Confort',
       'Sièges chauffants',
       'Volant chauffant',
-      'ACC+S&G Drive Assist Pro',
+      'ACC+ Stop & Go',
+      'Drive Assist Pro',
       'Garantie BMW Premium Selection'
     ];
     let triageMap = {};
@@ -926,7 +927,8 @@
           (ol.includes('m sport pro') && a.includes('m sport pro')) ||
           (ol.includes('sièges chauffants') && a.includes('chauffant')) ||
           (ol.includes('accès confort') && a.includes('confort')) ||
-          (ol.includes('drive assist pro') && (a.includes('drive assist pro') || a.includes('acc')))
+          (ol.includes('stop & go') && (a.includes('stop & go') || a.includes('acc+'))) ||
+          (ol.includes('drive assist pro') && a.includes('drive assist pro'))
         );
         if (!alreadyAuto) manualOptBonus += 0.4;
       }

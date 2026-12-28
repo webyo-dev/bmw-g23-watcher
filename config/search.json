@@ -176,7 +176,8 @@
       { "label": "Filet anti-remous", "pattern": "anti[\\s-]remous|windschott|coupe[\\s-]vent", "bonus": 0.3 },
       { "label": "Freins M Sport / Pack M Sport Pro", "pattern": "freins\\s+m\\s+sport|m\\s+sport\\s+pro|shadow\\s*line\\s+[eé]tendu", "bonus": 0.4 },
       { "label": "Caméra 360 / Park Assist Plus", "pattern": "cam[eé]ra\\s*360|park\\s*assist\\s*plus|surround\\s*view", "bonus": 0.3 },
-      { "label": "ACC+S&G Drive Assist Pro", "pattern": "drive[\\s-]*assist(?:ant)?\\s+pro(?:fessional)?|acc\\s*\\+\\s*s\\s*&\\s*g|\\bs05au\\b|\\b5au\\b", "bonus": 0.4 },
+      { "label": "ACC+ Stop & Go", "pattern": "acc\\s*\\+?\\s*stop\\s*&\\s*go|r[eé]gulateur\\s+(?:de\\s+vitesse\\s+)?adaptatif.*stop\\s*&\\s*go|\\bs05df\\b|\\b5df\\b", "bonus": 0.4 },
+      { "label": "Drive Assist Pro", "pattern": "drive[\\s-]*assist(?:ant)?\\s+pro(?:fessional)?|\\bs05au\\b|\\b5au\\b", "bonus": 0.5 },
       { "label": "Accès Confort / Sièges chauffants", "pattern": "acc[eè]s\\s+confort|si[eè]ges?\\s+chauffants?|sitzheizung", "bonus": 0.3 }
     ]
   }
