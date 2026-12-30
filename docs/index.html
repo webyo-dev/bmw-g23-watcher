@@ -556,6 +556,109 @@
     .comp-cta:hover { text-decoration: underline; }
     .empty { color: var(--muted); font-size: 0.92rem; padding: 18px; text-align: center; background: var(--surface); border-radius: 12px; }
     .count-line { color: var(--muted); font-size: 0.85rem; margin-bottom: 12px; }
+    .options-filter-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .options-filter-panel.open { display: block; }
+    .options-filter-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .options-filter-head strong { color: var(--text); }
+    .options-filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .opt-chip {
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .opt-chip:hover { color: var(--text); border-color: var(--accent); }
+    .opt-chip.active {
+      background: rgba(28, 105, 212, 0.25);
+      color: #bfdbfe;
+      border-color: rgba(59, 130, 246, 0.8);
+      font-weight: 600;
+    }
+    .opt-chip .opt-cnt { opacity: 0.7; font-size: 0.72rem; margin-left: 3px; }
+    .score-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .score.high {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.5);
+    }
+    .score.low {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+    .appreciation-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .appreciation-badge.exc { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .appreciation-badge.good { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); }
+    .appreciation-badge.ok { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .appreciation-badge.low { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .price-strike {
+      font-size: 0.88rem;
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+    .price-chip {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .price-chip.nego-ok { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .price-chip.nego-up { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .price-chip.fees { background: rgba(245, 158, 11, 0.14); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.32); }
+    .price-subline {
+      font-size: 0.77rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-top: -4px;
+    }
+    .budget-preview {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #0d1420;
+      border: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      font-size: 0.8rem;
+    }
+    .budget-preview .bp-label { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .budget-preview .bp-val { font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
+    .budget-preview .bp-val.pos { color: #34d399; }
+    .budget-preview .bp-val.neg { color: #fca5a5; }
   </style>
 </head>
 <body>
@@ -565,7 +668,7 @@
         <h1>BMW Série 4 Cabriolet (G23) — Veille</h1>
         <div class="subtitle">G23 Cabriolet LCI · &ge; 2024-03 · Pack M Sport · Noir · &lt; 48 000 €</div>
       </div>
-      <div class="badge-updated">Mis à jour : 29/12/2026 00:26:17 (Paris)</div>
+      <div class="badge-updated">Mis à jour : 31/12/2026 00:34:42 (Paris)</div>
     </header>
 
     <div class="kpis">
@@ -680,11 +783,20 @@
       <button class="pill" data-source="autoscout24">autoscout24</button><button class="pill" data-source="lacentrale">lacentrale</button><button class="pill" data-source="leboncoin">leboncoin</button>
       <button class="pill" id="dropOnly">📉 Baisses</button>
       <button class="pill" id="wheels19Only">🛞 19" confirmées</button>
+      <button class="pill" id="toggleOptionsFilter">🎛️ Options<span id="optionsFilterCount"></span></button>
       <div class="price-slider">
         <span>Prix max :</span>
         <input type="range" id="priceMax" step="500" />
         <strong id="priceMaxLabel"></strong>
       </div>
+    </div>
+
+    <div class="options-filter-panel" id="optionsFilterPanel">
+      <div class="options-filter-head">
+        <span><strong>Filtrer par options</strong> (les annonces affichées doivent posséder toutes les options sélectionnées)</span>
+        <button type="button" class="triage-io" id="clearOptionsFilter" style="display:none;">✕ Réinitialiser les options</button>
+      </div>
+      <div class="options-filter-chips" id="optionsFilterChips"></div>
     </div>
 
     <div class="count-line" id="countLine"></div>
@@ -765,6 +877,41 @@
               <input type="text" id="dLocation" placeholder="ex: Rennes (35), Lyon (69)" />
             </div>
           </div>
+        </div>
+
+        <div class="form-section" style="padding:12px;border-radius:10px;background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.28);">
+          <h4 style="color:#6ee7b7;">Budget, frais additionnels &amp; prix négocié</h4>
+          <div class="form-grid">
+            <div class="field">
+              <label for="dNegotiatedPrice">Prix négocié (€) — vide = prix affiché</label>
+              <input type="number" id="dNegotiatedPrice" min="0" step="50" placeholder="ex: 44500" />
+            </div>
+            <div class="field">
+              <label for="dFeeCarteGrise">Carte grise (€)</label>
+              <input type="number" id="dFeeCarteGrise" min="0" step="10" placeholder="ex: 680" />
+            </div>
+            <div class="field">
+              <label for="dFeeDelivery">Frais de livraison (€)</label>
+              <input type="number" id="dFeeDelivery" min="0" step="10" placeholder="ex: 490" />
+            </div>
+            <div class="field">
+              <label for="dFeeDealer">Frais concession / mise à la route (€)</label>
+              <input type="number" id="dFeeDealer" min="0" step="10" placeholder="ex: 390" />
+            </div>
+            <div class="field">
+              <label for="dFeeOther">Autres frais (€)</label>
+              <input type="number" id="dFeeOther" min="0" step="10" placeholder="ex: 150" />
+            </div>
+            <div class="field">
+              <label for="dFeeOtherLabel">Libellé autres frais</label>
+              <input type="text" id="dFeeOtherLabel" placeholder="ex: Plaques, gravage, transport..." />
+            </div>
+            <div class="field">
+              <label for="dPersonalRating">Ma note personnelle (/10) — combinée 50/50 avec IA</label>
+              <input type="number" id="dPersonalRating" min="0" max="10" step="0.5" placeholder="ex: 8.5" />
+            </div>
+          </div>
+          <div class="budget-preview" id="dBudgetPreview"></div>
         </div>
 
         <div class="form-section">
@@ -954,17 +1101,118 @@
       const d = getDetail(item.key);
       return d.location || item.location || '';
     };
-    const effectiveScoreInfo = (item) => {
-      const base = Number(item.score || 0);
+    const parseAmount = (val) => {
+      if (val === '' || val === null || val === undefined) return 0;
+      const n = Number(String(val).replace(/\s+/g, '').replace(',', '.'));
+      return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
+    };
+    const parseRating = (val) => {
+      if (val === '' || val === null || val === undefined) return null;
+      const n = Number(String(val).replace(',', '.'));
+      if (!Number.isFinite(n)) return null;
+      return Math.max(0, Math.min(10, Math.round(n * 10) / 10));
+    };
+    const parseOptionalAmount = (val) => {
+      if (val === '' || val === null || val === undefined) return null;
+      const n = Number(String(val).replace(/\s+/g, '').replace(',', '.'));
+      return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+    };
+    const getPricingInfo = (item) => {
       const d = getDetail(item.key);
+      const listedPrice = Number(item.price || 0);
+      const negotiatedPrice = parseOptionalAmount(d.negotiatedPrice);
+      const basePrice = negotiatedPrice !== null ? negotiatedPrice : listedPrice;
+      const negoDelta = negotiatedPrice !== null ? negotiatedPrice - listedPrice : 0;
+      const carteGrise = parseAmount(d.feeCarteGrise);
+      const delivery = parseAmount(d.feeDelivery);
+      const dealer = parseAmount(d.feeDealer);
+      const other = parseAmount(d.feeOther);
+      const otherLabel = String(d.feeOtherLabel || '').trim();
+      const totalFees = carteGrise + delivery + dealer + other;
+      const totalCost = basePrice + totalFees;
+      const hasCustomPricing = negotiatedPrice !== null || totalFees > 0;
+      const feeParts = [];
+      if (carteGrise > 0) feeParts.push('CG ' + eur(carteGrise));
+      if (delivery > 0) feeParts.push('Liv. ' + eur(delivery));
+      if (dealer > 0) feeParts.push('Conc. ' + eur(dealer));
+      if (other > 0) feeParts.push((otherLabel || 'Autres') + ' ' + eur(other));
+      return {
+        listedPrice,
+        negotiatedPrice,
+        basePrice,
+        negoDelta,
+        fees: { carteGrise, delivery, dealer, other, otherLabel, total: totalFees, summary: feeParts.join(' + ') },
+        totalCost,
+        hasCustomPricing
+      };
+    };
+    const optionMatches = (candidate, targetOpt) => {
+      const a = String(candidate || '').toLowerCase();
+      const ol = String(targetOpt || '').toLowerCase();
+      if (!a || !ol) return false;
+      return a === ol
+        || (ol.includes('harman') && a.includes('harman'))
+        || (ol.includes('air collar') && (a.includes('nuque') || a.includes('air collar')))
+        || (ol.includes('hud') && (a.includes('hud') || a.includes('tête haute') || a.includes('tete haute')))
+        || (ol.includes('caméra 360') && (a.includes('360') || a.includes('park assist plus')))
+        || (ol.includes('anti-remous') && a.includes('remous'))
+        || (ol.includes('m sport pro') && a.includes('m sport pro'))
+        || (ol.includes('sièges chauffants') && a.includes('chauffant'))
+        || (ol.includes('volant chauffant') && a.includes('volant chauffant'))
+        || (ol.includes('accès confort') && a.includes('confort'))
+        || (ol.includes('stop & go') && (a.includes('stop & go') || a.includes('acc+')))
+        || (ol.includes('drive assist pro') && a.includes('drive assist pro'))
+        || (ol.includes('os 8.5') && a.includes('os 8.5'))
+        || (ol.includes('curved display') && a.includes('curved'))
+        || (ol.includes('premium selection') && a.includes('premium selection'));
+    };
+    const hasOption = (item, targetOpt) => mergedOptions(item).some((o) => optionMatches(o, targetOpt));
+    const priceBucketBonus = (price, medianPrice) => {
+      if (typeof medianPrice === 'number' && medianPrice > 0) {
+        const pct = ((price - medianPrice) / medianPrice) * 100;
+        if (pct <= -10) return 2.0;
+        if (pct <= -5) return 1.0;
+        if (pct < 0) return 0.4;
+        return 0;
+      }
+      if (price <= 45000) return 1.0;
+      if (price <= 47500) return 0.5;
+      return 0;
+    };
+    const getAppreciation = (score, effLci) => {
+      if (effLci === 'pre_lci') return { label: '⚠️ Pré-LCI', cls: 'low' };
+      if (score >= 9.0) return { label: '🔥 Exceptionnelle', cls: 'exc' };
+      if (score >= 8.0) return { label: '✅ Très bonne', cls: 'exc' };
+      if (score >= 7.0) return { label: '👍 Bonne affaire', cls: 'good' };
+      if (score >= 6.0) return { label: '⚖️ Correcte', cls: 'ok' };
+      return { label: '⚠️ À négocier', cls: 'low' };
+    };
+    const computeScoreFromState = (item, d) => {
+      const base = Number(item.score || 0);
       let delta = 0;
 
       // Lissage du kilométrage si l'annonce stockée avait subi l'ancien saut brutal à 40 000 km
-      const km = Number(item.mileage);
-      if (Number.isFinite(km) && km > 25000 && km < 60000) {
-        const oldKmBonus = km <= 40000 ? 0.4 : 0;
-        const smoothKmBonus = 1.0 - ((km - 25000) / 35000) * 2.0;
+      const kmVal = Number(item.mileage);
+      if (Number.isFinite(kmVal) && kmVal > 25000 && kmVal < 60000) {
+        const oldKmBonus = kmVal <= 40000 ? 0.4 : 0;
+        const smoothKmBonus = 1.0 - ((kmVal - 25000) / 35000) * 2.0;
         delta += smoothKmBonus - oldKmBonus;
+      }
+
+      // Impact du prix négocié et/ou des frais additionnels sur la note
+      const listedPrice = Number(item.price || 0);
+      const negPrice = parseOptionalAmount(d.negotiatedPrice);
+      const totalFees = parseAmount(d.feeCarteGrise) + parseAmount(d.feeDelivery) + parseAmount(d.feeDealer) + parseAmount(d.feeOther);
+      let priceScoreDelta = 0;
+      if (negPrice !== null || totalFees > 0) {
+        const effCost = (negPrice !== null ? negPrice : listedPrice) + totalFees;
+        const netDiff = effCost - listedPrice;
+        // Remplace l'ancien palier de prix et ajoute une sensibilité continue (~0.25 pt par 1 000 € gagnés/perdus)
+        const bucketShift = priceBucketBonus(effCost, DATA.medianPrice) - priceBucketBonus(listedPrice, DATA.medianPrice);
+        const continuousShift = Math.max(-1.5, Math.min(2.0, -netDiff / 4000));
+        // On retient le signal le plus représentatif sans double-comptage excessif
+        priceScoreDelta = Math.max(-1.8, Math.min(2.2, bucketShift * 0.6 + continuousShift * 0.7));
+        delta += priceScoreDelta;
       }
 
       // Jantes vérifiées manuellement
@@ -993,25 +1241,10 @@
       if (d.owners === '1') delta += 0.3;
 
       // Options ajoutées manuellement (non déjà détectées automatiquement)
-      const autoLower = (item.options || []).map((o) => String(o).toLowerCase());
+      const autoList = item.options || [];
       let manualOptBonus = 0;
       for (const opt of (Array.isArray(d.options) ? d.options : [])) {
-        const ol = opt.toLowerCase();
-        const alreadyAuto = autoLower.some((a) =>
-          a === ol ||
-          (ol.includes('harman') && a.includes('harman')) ||
-          (ol.includes('air collar') && a.includes('nuque')) ||
-          (ol.includes('hud') && a.includes('hud')) ||
-          (ol.includes('caméra 360') && a.includes('360')) ||
-          (ol.includes('anti-remous') && a.includes('remous')) ||
-          (ol.includes('m sport pro') && a.includes('m sport pro')) ||
-          (ol.includes('sièges chauffants') && a.includes('chauffant')) ||
-          (ol.includes('accès confort') && a.includes('confort')) ||
-          (ol.includes('stop & go') && (a.includes('stop & go') || a.includes('acc+'))) ||
-          (ol.includes('drive assist pro') && a.includes('drive assist pro')) ||
-          (ol.includes('os 8.5') && a.includes('os 8.5')) ||
-          (ol.includes('curved display') && a.includes('curved'))
-        );
+        const alreadyAuto = autoList.some((a) => optionMatches(a, opt));
         if (!alreadyAuto) manualOptBonus += 0.4;
       }
       delta += Math.min(1.5, manualOptBonus);
@@ -1021,9 +1254,26 @@
       if (d.lci === 'pre_lci' && score > 7.0) {
         score = 7.0;
       }
-      const adjusted = Math.abs(score - base) > 0.01;
-      return { score, adjusted };
+      const effLci = d.lci || item.lciStatus || 'unknown';
+      const autoScore = score;
+      const personalRating = parseRating(d.personalRating);
+      const hasPersonalRating = personalRating !== null;
+      const globalScore = hasPersonalRating
+        ? Math.max(0, Math.min(10, Math.round((autoScore * 0.5 + personalRating * 0.5) * 10) / 10))
+        : autoScore;
+      const adjusted = Math.abs(autoScore - base) > 0.01 || hasPersonalRating;
+      return {
+        score: globalScore,
+        autoScore,
+        personalRating,
+        hasPersonalRating,
+        baseScore: base,
+        adjusted,
+        priceScoreDelta: Math.round(priceScoreDelta * 10) / 10,
+        appreciation: getAppreciation(globalScore, effLci)
+      };
     };
+    const effectiveScoreInfo = (item) => computeScoreFromState(item, getDetail(item.key));
 
     const getAiConfig = () => {
       try { return JSON.parse(localStorage.getItem(AI_CONFIG_STORAGE_KEY) || '{}') || {}; } catch { return {}; }
@@ -1166,31 +1416,75 @@
     let activeSource = 'all';
     let onlyDrops = false;
     let onlyWheels19 = false;
+    let selectedOptions = new Set();
 
     const priceSliderEl = document.getElementById('priceMax');
     const priceLabelEl = document.getElementById('priceMaxLabel');
     const minSliderPrice = DATA.eligible.length
       ? Math.floor(Math.min(...DATA.eligible.map((i) => i.price)) / 500) * 500
       : 35000;
-    const maxSliderPrice = Math.ceil((DATA.maxAllowedExclusive || 48000) / 500) * 500;
+    const baseMaxSliderPrice = Math.ceil((DATA.maxAllowedExclusive || 48000) / 500) * 500;
+    let maxSliderPrice = baseMaxSliderPrice;
     priceSliderEl.min = String(minSliderPrice);
     priceSliderEl.max = String(maxSliderPrice);
     priceSliderEl.value = String(maxSliderPrice);
     let maxPriceFilter = maxSliderPrice;
     priceLabelEl.textContent = eur(maxPriceFilter);
 
+    function syncPriceSliderBounds() {
+      const allTotals = DATA.eligible.map((i) => getPricingInfo(i).totalCost);
+      const allMin = allTotals.length ? Math.floor(Math.min(...allTotals) / 500) * 500 : minSliderPrice;
+      const neededMax = allTotals.length ? Math.ceil(Math.max(baseMaxSliderPrice, ...allTotals) / 500) * 500 : baseMaxSliderPrice;
+      const wasAtMax = maxPriceFilter >= maxSliderPrice;
+      priceSliderEl.min = String(Math.min(minSliderPrice, allMin));
+      maxSliderPrice = neededMax;
+      priceSliderEl.max = String(maxSliderPrice);
+      if (wasAtMax || maxPriceFilter > maxSliderPrice) {
+        maxPriceFilter = maxSliderPrice;
+        priceSliderEl.value = String(maxSliderPrice);
+        priceLabelEl.textContent = eur(maxPriceFilter);
+      }
+    }
+
+    function renderOptionsFilterBar() {
+      const chipsEl = document.getElementById('optionsFilterChips');
+      const clearBtn = document.getElementById('clearOptionsFilter');
+      const countBadge = document.getElementById('optionsFilterCount');
+      if (!chipsEl) return;
+
+      const activePool = DATA.eligible.filter((i) => getStatus(i.key) !== 'hidden');
+      chipsEl.innerHTML = MANUAL_OPTIONS_LIST.map((opt) => {
+        const cnt = activePool.filter((i) => hasOption(i, opt)).length;
+        const isOn = selectedOptions.has(opt);
+        return '<button type="button" class="opt-chip' + (isOn ? ' active' : '') + '" data-opt-filter="' + esc(opt) + '">'
+          + esc(opt) + '<span class="opt-cnt">(' + cnt + ')</span></button>';
+      }).join('');
+
+      clearBtn.style.display = selectedOptions.size > 0 ? 'inline-block' : 'none';
+      countBadge.textContent = selectedOptions.size > 0 ? ' (' + selectedOptions.size + ')' : '';
+      document.getElementById('toggleOptionsFilter').classList.toggle('active', selectedOptions.size > 0);
+    }
+
     function renderCard(item) {
       const scoreInfo = effectiveScoreInfo(item);
-      const scoreClass = scoreInfo.score >= 8 ? 'score' : 'score mid';
+      const scoreClass = scoreInfo.score >= 8.5 ? 'score high' : (scoreInfo.score >= 7 ? 'score' : (scoreInfo.score >= 6 ? 'score mid' : 'score low'));
       const scoreLabel = scoreInfo.score.toFixed(1) + '/10' + (scoreInfo.adjusted ? ' ✦' : '');
+      const pricing = getPricingInfo(item);
+      const displayPrice = pricing.hasCustomPricing ? pricing.totalCost : pricing.listedPrice;
       const delta = typeof DATA.medianPrice === 'number'
-        ? item.price - DATA.medianPrice
+        ? displayPrice - DATA.medianPrice
         : null;
       const deltaTxt = delta === null
         ? ''
         : (delta > 0 ? '+' : '') + eur(delta) + ' vs médiane';
       const dropBadge = item.priceDrop < 0
         ? '<span class="drop">📉 ' + esc(eur(item.priceDrop)) + '</span>'
+        : '';
+      const negoBadge = pricing.negotiatedPrice !== null
+        ? '<span class="price-chip ' + (pricing.negoDelta <= 0 ? 'nego-ok' : 'nego-up') + '">🤝 ' + (pricing.negoDelta > 0 ? '+' : '') + esc(eur(pricing.negoDelta)) + ' négocié</span>'
+        : '';
+      const feesBadge = pricing.fees.total > 0
+        ? '<span class="price-chip fees" title="' + esc(pricing.fees.summary) + '">+' + esc(eur(pricing.fees.total)) + ' frais</span>'
         : '';
       const d = getDetail(item.key);
       const effLci = effectiveLci(item);
@@ -1223,20 +1517,30 @@
       const stClass = st ? ' status-' + st : '';
       const keyAttr = esc(item.key);
       const isCompared = compareKeys.includes(item.key);
-      const hasCustom = Boolean(d.mec || d.lci || d.wheels || d.warranty || d.histStatus || d.histUrl || d.notes || (d.options && d.options.length));
+      const hasCustom = Boolean(d.mec || d.lci || d.wheels || d.warranty || d.histStatus || d.histUrl || d.notes || pricing.hasCustomPricing || (d.options && d.options.length));
 
       return '<article class="card' + stClass + '">'
         + '<div class="card-top">'
         +   '<span class="source-tag">' + esc(item.source) + '</span>'
-        +   '<span class="' + scoreClass + '" title="' + (scoreInfo.adjusted ? 'Note recalculée avec vos vérifications manuelles' : 'Note automatique') + '">' + scoreLabel + '</span>'
+        +   '<div class="score-group">'
+        +     '<span class="appreciation-badge ' + scoreInfo.appreciation.cls + '">' + esc(scoreInfo.appreciation.label) + '</span>'
+        +     '<span class="' + scoreClass + '" title="' + (scoreInfo.hasPersonalRating ? 'Note globale (50% IA ' + scoreInfo.autoScore.toFixed(1) + ' + 50% Perso ' + scoreInfo.personalRating.toFixed(1) + ')' : (scoreInfo.adjusted ? 'Note recalculée (base ' + scoreInfo.baseScore.toFixed(1) + '/10)' : 'Note automatique')) + '">' + scoreLabel + '</span>'
+        +   '</div>'
         + '</div>'
+        + (scoreInfo.hasPersonalRating
+          ? '<div style="font-size:0.74rem;color:var(--muted);text-align:right;margin-top:-6px;">IA ' + scoreInfo.autoScore.toFixed(1) + ' · Perso ' + scoreInfo.personalRating.toFixed(1) + ' → <strong style="color:var(--text);">Global ' + scoreInfo.score.toFixed(1) + '/10</strong></div>'
+          : '')
         + '<a class="card-title" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">' + esc(item.title) + '</a>'
         + (effectiveLocation(item) ? '<div style="font-size:0.8rem;color:var(--muted);">📍 ' + esc(effectiveLocation(item)) + '</div>' : '')
         + '<div class="price-row">'
-        +   '<span class="price">' + esc(eur(item.price)) + '</span>'
+        +   '<span class="price">' + esc(eur(displayPrice)) + '</span>'
+        +   (pricing.hasCustomPricing ? '<span class="price-strike" title="Prix affiché d’origine">' + esc(eur(pricing.listedPrice)) + '</span>' : '')
         +   dropBadge
         +   (deltaTxt ? '<span class="delta">' + esc(deltaTxt) + '</span>' : '')
         + '</div>'
+        + (pricing.hasCustomPricing
+          ? '<div class="price-subline">' + negoBadge + feesBadge + (pricing.fees.summary ? '<span>' + esc(pricing.fees.summary) + '</span>' : '') + '</div>'
+          : '')
         + '<div class="meta">'
         +   '<div>1ère MEC<strong>' + esc(effMec) + '</strong></div>'
         +   '<div>Kilométrage<strong>' + esc(km(item.mileage)) + '</strong></div>'
@@ -1277,12 +1581,13 @@
       section.style.display = 'block';
 
       const medianPrice = DATA.medianPrice;
-      const minPrice = Math.min(...pool.map((r) => r.price));
-      const maxPrice = Math.max(...pool.map((r) => r.price), minPrice + 1);
+      const minPrice = Math.min(...pool.map((r) => getPricingInfo(r).totalCost));
+      const maxPrice = Math.max(...pool.map((r) => getPricingInfo(r).totalCost), minPrice + 1);
       const maxKm = Math.max(...pool.map((r) => r.mileage || 0), 1);
 
       const analyze = (item) => {
         const d = getDetail(item.key);
+        const pricing = getPricingInfo(item);
         const effLci = effectiveLci(item);
         const effWheels = effectiveWheels(item);
         const effMec = effectiveMec(item);
@@ -1290,8 +1595,11 @@
         const pros = [];
         const checks = [];
 
-        if (typeof medianPrice === 'number' && item.price < medianPrice) {
-          const diff = medianPrice - item.price;
+        if (pricing.negotiatedPrice !== null && pricing.negoDelta < 0) {
+          pros.push('Prix négocié : ' + eur(pricing.negoDelta));
+        }
+        if (typeof medianPrice === 'number' && pricing.totalCost < medianPrice) {
+          const diff = medianPrice - pricing.totalCost;
           if (diff >= 500) pros.push(eur(diff) + ' sous la médiane (-' + Math.round((diff / medianPrice) * 100) + '%)');
         }
         if (item.priceDrop < 0) pros.push('Baisse récente de ' + eur(item.priceDrop));
@@ -1303,6 +1611,7 @@
         if (d.owners === '1') pros.push('1ère main');
         if (opts.length > 0) pros.push(opts.length + ' option(s) clé(s)');
 
+        if (pricing.fees.total > 0) checks.push('Inclut +' + eur(pricing.fees.total) + ' de frais (' + pricing.fees.summary + ')');
         if (effWheels !== '19_confirmed' && effWheels !== '18' && effWheels !== '17') {
           checks.push('Vérifier si jantes 19" (non précisé)');
         }
@@ -1322,30 +1631,33 @@
         picks.push({ badge, reason, item, pros: a.pros, checks: a.checks });
       };
 
-      const bestOverall = [...pool].sort((a, b) => effectiveScoreInfo(b).score - effectiveScoreInfo(a).score || a.price - b.price || (a.mileage ?? 9e9) - (b.mileage ?? 9e9))[0];
+      const bestOverall = [...pool].sort((a, b) => effectiveScoreInfo(b).score - effectiveScoreInfo(a).score || getPricingInfo(a).totalCost - getPricingInfo(b).totalCost || (a.mileage ?? 9e9) - (b.mileage ?? 9e9))[0];
       const bestOverallScore = effectiveScoreInfo(bestOverall);
-      addPick('🏆 Meilleur choix global', 'Score le plus élevé (' + bestOverallScore.score.toFixed(1) + '/10' + (bestOverallScore.adjusted ? ' ✦' : '') + ') parmi les ' + pool.length + ' annonces', bestOverall);
+      addPick('🏆 Meilleur choix global', 'Score le plus élevé (' + bestOverallScore.score.toFixed(1) + '/10' + (bestOverallScore.adjusted ? ' ✦' : '') + ' · ' + bestOverallScore.appreciation.label + ') parmi les ' + pool.length + ' annonces', bestOverall);
 
       const kmPool = pool.filter((r) => typeof r.mileage === 'number' && r.mileage > 0);
       const bestValue = [...(kmPool.length ? kmPool : pool)].sort((a, b) => {
-        const va = (1 - (a.price - minPrice) / Math.max(1, maxPrice - minPrice)) * 0.45 + (1 - (a.mileage ?? maxKm) / maxKm) * 0.35 + (effectiveScoreInfo(a).score / 10) * 0.2;
-        const vb = (1 - (b.price - minPrice) / Math.max(1, maxPrice - minPrice)) * 0.45 + (1 - (b.mileage ?? maxKm) / maxKm) * 0.35 + (effectiveScoreInfo(b).score / 10) * 0.2;
-        return vb - va || a.price - b.price;
+        const pa = getPricingInfo(a).totalCost;
+        const pb = getPricingInfo(b).totalCost;
+        const va = (1 - (pa - minPrice) / Math.max(1, maxPrice - minPrice)) * 0.45 + (1 - (a.mileage ?? maxKm) / maxKm) * 0.35 + (effectiveScoreInfo(a).score / 10) * 0.2;
+        const vb = (1 - (pb - minPrice) / Math.max(1, maxPrice - minPrice)) * 0.45 + (1 - (b.mileage ?? maxKm) / maxKm) * 0.35 + (effectiveScoreInfo(b).score / 10) * 0.2;
+        return vb - va || pa - pb;
       })[0];
-      addPick('💎 Meilleur rapport prix / km', 'Compromis optimal entre prix (' + eur(bestValue.price) + '), km (' + km(bestValue.mileage) + ') et note', bestValue);
+      addPick('💎 Meilleur rapport prix / km', 'Compromis optimal entre coût réel (' + eur(getPricingInfo(bestValue).totalCost) + '), km (' + km(bestValue.mileage) + ') et note', bestValue);
 
-      const cheapest = [...pool].sort((a, b) => a.price - b.price || (a.mileage ?? 9e9) - (b.mileage ?? 9e9))[0];
-      addPick('💰 Prix le plus bas', typeof medianPrice === 'number' ? eur(medianPrice - cheapest.price) + ' sous la médiane du marché' : 'Tarif d’entrée de la sélection', cheapest);
+      const cheapest = [...pool].sort((a, b) => getPricingInfo(a).totalCost - getPricingInfo(b).totalCost || (a.mileage ?? 9e9) - (b.mileage ?? 9e9))[0];
+      const cheapestCost = getPricingInfo(cheapest).totalCost;
+      addPick('💰 Prix le plus bas', typeof medianPrice === 'number' ? eur(medianPrice - cheapestCost) + ' sous la médiane du marché' : 'Tarif d’entrée de la sélection', cheapest);
 
       if (kmPool.length > 0) {
-        const lowestKm = [...kmPool].sort((a, b) => a.mileage - b.mileage || a.price - b.price)[0];
+        const lowestKm = [...kmPool].sort((a, b) => a.mileage - b.mileage || getPricingInfo(a).totalCost - getPricingInfo(b).totalCost)[0];
         addPick('🛣️ Plus faible kilométrage', 'Seulement ' + km(lowestKm.mileage) + ' au compteur', lowestKm);
       }
 
-      const newest = [...pool].sort((a, b) => String(effectiveMec(b)).localeCompare(String(effectiveMec(a))) || a.price - b.price)[0];
+      const newest = [...pool].sort((a, b) => String(effectiveMec(b)).localeCompare(String(effectiveMec(a))) || getPricingInfo(a).totalCost - getPricingInfo(b).totalCost)[0];
       addPick('✨ Plus récente', '1ère mise en circulation : ' + effectiveMec(newest), newest);
 
-      const mostEquipped = [...pool].sort((a, b) => mergedOptions(b).length - mergedOptions(a).length || effectiveScoreInfo(b).score - effectiveScoreInfo(a).score || a.price - b.price)[0];
+      const mostEquipped = [...pool].sort((a, b) => mergedOptions(b).length - mergedOptions(a).length || effectiveScoreInfo(b).score - effectiveScoreInfo(a).score || getPricingInfo(a).totalCost - getPricingInfo(b).totalCost)[0];
       const optCnt = mergedOptions(mostEquipped).length;
       if (optCnt > 0) {
         addPick('🎁 Mieux équipée', optCnt + ' option(s) détectée(s) ou validée(s)', mostEquipped);
@@ -1354,14 +1666,15 @@
       grid.innerHTML = picks.map((p) => {
         const item = p.item;
         const si = effectiveScoreInfo(item);
-        const delta = typeof medianPrice === 'number' ? item.price - medianPrice : null;
+        const pr = getPricingInfo(item);
+        const delta = typeof medianPrice === 'number' ? pr.totalCost - medianPrice : null;
         const deltaLabel = delta === null ? '' : (delta > 0 ? '+' : '') + eur(delta) + ' vs médiane';
         return '<article class="comp-card">'
           + '<div class="comp-badge">' + esc(p.badge) + '</div>'
           + '<a class="comp-title" href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">' + esc(item.title) + '</a>'
           + '<div class="comp-reason">' + esc(p.reason) + '</div>'
           + '<div class="comp-stats">'
-          +   '<span><strong>' + esc(eur(item.price)) + '</strong>' + (deltaLabel ? ' <small>' + esc(deltaLabel) + '</small>' : '') + '</span>'
+          +   '<span><strong>' + esc(eur(pr.totalCost)) + '</strong>' + (pr.hasCustomPricing ? ' <small>(clé en main)</small>' : '') + (deltaLabel ? ' <small>' + esc(deltaLabel) + '</small>' : '') + '</span>'
           +   '<span>' + esc(effectiveMec(item)) + ' · ' + esc(km(item.mileage)) + ' · <strong>' + si.score.toFixed(1) + '/10' + (si.adjusted ? ' ✦' : '') + '</strong></span>'
           +   (effectiveLocation(item) ? '<small>📍 ' + esc(effectiveLocation(item)) + '</small>' : '')
           + '</div>'
@@ -1373,6 +1686,8 @@
     }
 
     function render() {
+      syncPriceSliderBounds();
+      renderOptionsFilterBar();
       renderComparator();
       const q = document.getElementById('search').value.trim().toLowerCase();
       const sort = document.getElementById('sort').value;
@@ -1401,21 +1716,27 @@
         if (activeSource !== 'all' && item.source !== activeSource) return false;
         if (onlyDrops && item.priceDrop >= 0) return false;
         if (onlyWheels19 && effectiveWheels(item) !== '19_confirmed') return false;
-        if (item.price > maxPriceFilter) return false;
+        if (selectedOptions.size > 0) {
+          for (const opt of selectedOptions) {
+            if (!hasOption(item, opt)) return false;
+          }
+        }
+        if (getPricingInfo(item).totalCost > maxPriceFilter) return false;
         if (!q) return true;
-        const hay = (item.title + ' ' + item.engine + ' ' + item.source + ' ' + effectiveLocation(item) + ' ' + (item.options || []).join(' ')).toLowerCase();
+        const hay = (item.title + ' ' + item.engine + ' ' + item.source + ' ' + effectiveLocation(item) + ' ' + mergedOptions(item).join(' ')).toLowerCase();
         return hay.includes(q);
       });
 
       list.sort((a, b) => {
-        if (sort === 'price_asc') return a.price - b.price;
+        if (sort === 'price_asc') return getPricingInfo(a).totalCost - getPricingInfo(b).totalCost;
         if (sort === 'mileage_asc') return (a.mileage ?? 9e9) - (b.mileage ?? 9e9);
-        if (sort === 'reg_desc') return String(b.firstRegistration).localeCompare(String(a.firstRegistration));
+        if (sort === 'reg_desc') return String(effectiveMec(b)).localeCompare(String(effectiveMec(a)));
         if (sort === 'date_desc') return String(b.publishedAt).localeCompare(String(a.publishedAt));
-        return effectiveScoreInfo(b).score - effectiveScoreInfo(a).score || a.price - b.price;
+        return effectiveScoreInfo(b).score - effectiveScoreInfo(a).score || getPricingInfo(a).totalCost - getPricingInfo(b).totalCost;
       });
 
-      document.getElementById('countLine').textContent = list.length + ' annonce(s) affichée(s) sur ' + DATA.eligible.length;
+      document.getElementById('countLine').textContent = list.length + ' annonce(s) affichée(s) sur ' + DATA.eligible.length
+        + (selectedOptions.size > 0 ? ' · ' + selectedOptions.size + ' filtre(s) option actif(s)' : '');
       document.getElementById('grid').innerHTML = list.length
         ? list.map(renderCard).join('')
         : '<div class="empty">Aucune annonce ne correspond à ces filtres.</div>';
@@ -1435,6 +1756,49 @@
       '<label class="check-item"><input type="checkbox" value="' + esc(opt) + '" /> ' + esc(opt) + '</label>'
     ).join('');
 
+    function updateBudgetPreview() {
+      const key = document.getElementById('dKey').value;
+      const item = allItemsByKey().get(key);
+      const box = document.getElementById('dBudgetPreview');
+      if (!item || !box) return;
+      const checkedOptions = Array.from(dOptionsGrid.querySelectorAll('input[type="checkbox"]:checked')).map((cb) => cb.value);
+      const draft = {
+        ...getDetail(key),
+        lci: document.getElementById('dLci').value,
+        wheels: document.getElementById('dWheels').value,
+        warranty: document.getElementById('dWarranty').value.trim(),
+        histStatus: document.getElementById('dHistStatus').value,
+        owners: document.getElementById('dOwners').value,
+        negotiatedPrice: document.getElementById('dNegotiatedPrice').value,
+        feeCarteGrise: document.getElementById('dFeeCarteGrise').value,
+        feeDelivery: document.getElementById('dFeeDelivery').value,
+        feeDealer: document.getElementById('dFeeDealer').value,
+        feeOther: document.getElementById('dFeeOther').value,
+        feeOtherLabel: document.getElementById('dFeeOtherLabel').value.trim(),
+        personalRating: document.getElementById('dPersonalRating').value,
+        options: checkedOptions
+      };
+      const listed = Number(item.price || 0);
+      const neg = parseOptionalAmount(draft.negotiatedPrice);
+      const base = neg !== null ? neg : listed;
+      const totalFees = parseAmount(draft.feeCarteGrise) + parseAmount(draft.feeDelivery) + parseAmount(draft.feeDealer) + parseAmount(draft.feeOther);
+      const total = base + totalFees;
+      const netVsListed = total - listed;
+      const si = computeScoreFromState(item, draft);
+      const deltaScore = Math.round((si.score - si.baseScore) * 10) / 10;
+      const scoreSub = si.hasPersonalRating
+        ? 'IA ' + si.autoScore.toFixed(1) + ' · Perso ' + si.personalRating.toFixed(1) + ' · ' + si.appreciation.label
+        : si.appreciation.label;
+      box.innerHTML =
+        '<div><div class="bp-label">Prix affiché</div><div class="bp-val">' + esc(eur(listed)) + '</div></div>'
+        + '<div><div class="bp-label">Total des frais</div><div class="bp-val ' + (totalFees > 0 ? 'neg' : '') + '">' + (totalFees > 0 ? '+' : '') + esc(eur(totalFees)) + '</div></div>'
+        + '<div><div class="bp-label">Coût total clé en main</div><div class="bp-val ' + (netVsListed < 0 ? 'pos' : (netVsListed > 0 ? 'neg' : '')) + '">' + esc(eur(total)) + '</div></div>'
+        + '<div><div class="bp-label">' + (si.hasPersonalRating ? 'Note globale (50/50)' : 'Note IA &amp; avis') + '</div><div class="bp-val ' + (deltaScore > 0 ? 'pos' : (deltaScore < 0 ? 'neg' : '')) + '">'
+        +   si.score.toFixed(1) + '/10' + (deltaScore !== 0 ? ' (' + (deltaScore > 0 ? '+' : '') + deltaScore.toFixed(1) + ')' : '')
+        +   '<div style="font-size:0.74rem;font-weight:600;margin-top:2px;">' + esc(scoreSub) + '</div>'
+        + '</div></div>';
+    }
+
     function openDetailsModal(key) {
       const item = allItemsByKey().get(key);
       if (!item) return;
@@ -1448,6 +1812,13 @@
       document.getElementById('dColor').value = d.color || '';
       document.getElementById('dWarranty').value = d.warranty || '';
       document.getElementById('dLocation').value = d.location || '';
+      document.getElementById('dNegotiatedPrice').value = d.negotiatedPrice ?? '';
+      document.getElementById('dFeeCarteGrise').value = d.feeCarteGrise ?? '';
+      document.getElementById('dFeeDelivery').value = d.feeDelivery ?? '';
+      document.getElementById('dFeeDealer').value = d.feeDealer ?? '';
+      document.getElementById('dFeeOther').value = d.feeOther ?? '';
+      document.getElementById('dFeeOtherLabel').value = d.feeOtherLabel || '';
+      document.getElementById('dPersonalRating').value = d.personalRating ?? '';
       document.getElementById('dHistStatus').value = d.histStatus || '';
       document.getElementById('dOwners').value = d.owners || '';
       document.getElementById('dOrigin').value = d.origin || '';
@@ -1464,6 +1835,7 @@
         cb.checked = activeOpts.has(cb.value);
       });
       syncOs85Availability();
+      updateBudgetPreview();
       const aiOut = document.getElementById('dAiOutput');
       if (d.aiSummary) {
         aiOut.classList.remove('error');
@@ -1481,7 +1853,7 @@
       const selected = compareKeys.map((k) => map.get(k)).filter(Boolean);
       if (selected.length === 0) return;
 
-      const minPrice = Math.min(...selected.map((i) => i.price));
+      const minPrice = Math.min(...selected.map((i) => getPricingInfo(i).totalCost));
       const kmVals = selected.map((i) => i.mileage).filter((v) => typeof v === 'number');
       const minKm = kmVals.length ? Math.min(...kmVals) : null;
 
@@ -1493,8 +1865,24 @@
       };
 
       const rows = [
-        ['Prix', (i) => '<span class="' + (i.price === minPrice ? 'cmp-best' : '') + '">' + esc(eur(i.price)) + '</span>'],
-        ['Écart médiane', (i) => typeof DATA.medianPrice === 'number' ? esc((i.price - DATA.medianPrice > 0 ? '+' : '') + eur(i.price - DATA.medianPrice)) : 'N/C'],
+        ['Prix affiché', (i) => esc(eur(i.price))],
+        ['Prix négocié', (i) => {
+          const pr = getPricingInfo(i);
+          if (pr.negotiatedPrice === null) return '—';
+          return '<span class="' + (pr.negoDelta <= 0 ? 'cmp-best' : '') + '">' + esc(eur(pr.negotiatedPrice)) + ' (' + (pr.negoDelta > 0 ? '+' : '') + esc(eur(pr.negoDelta)) + ')</span>';
+        }],
+        ['Frais additionnels', (i) => {
+          const pr = getPricingInfo(i);
+          return pr.fees.total > 0 ? '+' + esc(eur(pr.fees.total)) + '<br><small style="color:var(--muted);">' + esc(pr.fees.summary) + '</small>' : '—';
+        }],
+        ['Coût total clé en main', (i) => {
+          const total = getPricingInfo(i).totalCost;
+          return '<span class="' + (total === minPrice ? 'cmp-best' : '') + '">' + esc(eur(total)) + '</span>';
+        }],
+        ['Écart médiane', (i) => {
+          const total = getPricingInfo(i).totalCost;
+          return typeof DATA.medianPrice === 'number' ? esc((total - DATA.medianPrice > 0 ? '+' : '') + eur(total - DATA.medianPrice)) : 'N/C';
+        }],
         ['1ère MEC', (i) => esc(effectiveMec(i))],
         ['Kilométrage', (i) => '<span class="' + (minKm !== null && i.mileage === minKm ? 'cmp-best' : '') + '">' + esc(km(i.mileage)) + '</span>'],
         ['Moteur / Source', (i) => esc(i.engine + ' · ' + i.source)],
@@ -1503,7 +1891,9 @@
         ['Jantes', (i) => effectiveWheels(i) === '19_confirmed' ? '✅ 19" confirmées' : (effectiveWheels(i) === '18' || effectiveWheels(i) === '17' ? '❌ ' + esc(effectiveWheels(i)) + '"' : 'À vérifier')],
         ['Couleur', (i) => esc(getDetail(i.key).color || i.color || 'Noir')],
         ['Garantie', (i) => esc(getDetail(i.key).warranty || 'N/C')],
-        ['Score /10', (i) => { const si = effectiveScoreInfo(i); return '<strong>' + si.score.toFixed(1) + '/10' + (si.adjusted ? ' ✦' : '') + '</strong>'; }],
+        ['Note auto / IA', (i) => effectiveScoreInfo(i).autoScore.toFixed(1) + '/10'],
+        ['Ma note perso', (i) => { const si = effectiveScoreInfo(i); return si.hasPersonalRating ? si.personalRating.toFixed(1) + '/10' : '—'; }],
+        ['Note globale &amp; avis', (i) => { const si = effectiveScoreInfo(i); return '<strong>' + si.score.toFixed(1) + '/10' + (si.adjusted ? ' ✦' : '') + '</strong><br><span class="appreciation-badge ' + si.appreciation.cls + '">' + esc(si.appreciation.label) + '</span>'; }],
         ['Rapport historique', (i) => {
           const d = getDetail(i.key);
           const extra = [d.owners ? 'Prop: ' + d.owners : '', d.origin ? 'Origine: ' + d.origin : ''].filter(Boolean).join(' · ');
@@ -1513,7 +1903,7 @@
       ];
 
       for (const opt of MANUAL_OPTIONS_LIST) {
-        rows.push([opt, (i) => mergedOptions(i).some((o) => o.toLowerCase() === opt.toLowerCase() || (opt.includes('Harman') && o.toLowerCase().includes('harman')) || (opt.includes('Air Collar') && o.toLowerCase().includes('nuque')) || (opt.includes('HUD') && o.toLowerCase().includes('hud')) || (opt.includes('Caméra 360') && o.toLowerCase().includes('360')) || (opt.includes('anti-remous') && o.toLowerCase().includes('remous')) || (opt.includes('M Sport Pro') && o.toLowerCase().includes('m sport pro'))) ? '✅ Oui' : '—']);
+        rows.push([opt, (i) => hasOption(i, opt) ? '✅ Oui' : '—']);
       }
       rows.push(['Notes perso', (i) => esc(getDetail(i.key).notes || '—')]);
       rows.push(['Annonce', (i) => '<a class="cmp-link" href="' + esc(i.url) + '" target="_blank" rel="noopener noreferrer">Voir l’annonce →</a>']);
@@ -1578,7 +1968,14 @@
         }
       });
     }
-    document.getElementById('dLci').addEventListener('change', syncOs85Availability);
+    document.getElementById('dLci').addEventListener('change', () => { syncOs85Availability(); updateBudgetPreview(); });
+    ['dNegotiatedPrice', 'dFeeCarteGrise', 'dFeeDelivery', 'dFeeDealer', 'dFeeOther', 'dFeeOtherLabel', 'dPersonalRating', 'dWarranty'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', updateBudgetPreview);
+    });
+    ['dWheels', 'dHistStatus', 'dOwners'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', updateBudgetPreview);
+    });
+    dOptionsGrid.addEventListener('change', updateBudgetPreview);
 
     document.getElementById('closeDetails').addEventListener('click', () => document.getElementById('detailsModal').classList.remove('open'));
     document.getElementById('cancelDetails').addEventListener('click', () => document.getElementById('detailsModal').classList.remove('open'));
@@ -1779,9 +2176,18 @@
       out.textContent = 'Analyse IA en cours...';
       try {
         const d = getDetail(key);
+        const pr = getPricingInfo(item);
+        const si = effectiveScoreInfo(item);
         const prompt = JSON.stringify({
           titre: item.title,
-          prixEur: item.price,
+          prixAfficheEur: item.price,
+          prixNegocieEur: pr.negotiatedPrice,
+          fraisAdditionnelsEur: pr.fees,
+          coutTotalCleEnMainEur: pr.totalCost,
+          noteAutoIA: si.autoScore,
+          notePersonnelle: si.personalRating,
+          noteGlobale: si.score,
+          appreciation: si.appreciation.label,
           prixMedianMarcheEur: DATA.medianPrice,
           kilometrageKm: item.mileage,
           premiereMEC: effectiveMec(item),
@@ -1828,15 +2234,24 @@
       try {
         const payloadCmp = selected.map((item, idx) => {
           const d = getDetail(item.key);
+          const pr = getPricingInfo(item);
+          const si = effectiveScoreInfo(item);
           return {
             numero: idx + 1,
             titre: item.title,
-            prixEur: item.price,
+            prixAfficheEur: item.price,
+            prixNegocieEur: pr.negotiatedPrice,
+            fraisAdditionnelsEur: pr.fees.total,
+            detailFrais: pr.fees.summary || null,
+            coutTotalCleEnMainEur: pr.totalCost,
             kilometrageKm: item.mileage,
             premiereMEC: effectiveMec(item),
             moteur: item.engine,
             source: item.source,
-            noteActuelle: effectiveScoreInfo(item).score,
+            noteAutoIA: si.autoScore,
+            notePersonnelle: si.personalRating,
+            noteGlobale: si.score,
+            appreciation: si.appreciation.label,
             lci: effectiveLci(item),
             jantes: effectiveWheels(item),
             garantie: d.warranty || 'N/C',
@@ -1873,6 +2288,13 @@
         color: document.getElementById('dColor').value.trim(),
         warranty: document.getElementById('dWarranty').value.trim(),
         location: document.getElementById('dLocation').value.trim(),
+        negotiatedPrice: parseOptionalAmount(document.getElementById('dNegotiatedPrice').value),
+        feeCarteGrise: parseAmount(document.getElementById('dFeeCarteGrise').value),
+        feeDelivery: parseAmount(document.getElementById('dFeeDelivery').value),
+        feeDealer: parseAmount(document.getElementById('dFeeDealer').value),
+        feeOther: parseAmount(document.getElementById('dFeeOther').value),
+        feeOtherLabel: document.getElementById('dFeeOtherLabel').value.trim(),
+        personalRating: parseRating(document.getElementById('dPersonalRating').value),
         histStatus: document.getElementById('dHistStatus').value,
         owners: document.getElementById('dOwners').value,
         origin: document.getElementById('dOrigin').value,
@@ -1941,6 +2363,21 @@
     document.getElementById('wheels19Only').addEventListener('click', (e) => {
       onlyWheels19 = !onlyWheels19;
       e.currentTarget.classList.toggle('active', onlyWheels19);
+      render();
+    });
+    document.getElementById('toggleOptionsFilter').addEventListener('click', () => {
+      document.getElementById('optionsFilterPanel').classList.toggle('open');
+    });
+    document.getElementById('optionsFilterChips').addEventListener('click', (e) => {
+      const chip = e.target.closest('.opt-chip[data-opt-filter]');
+      if (!chip) return;
+      const opt = chip.dataset.optFilter;
+      if (selectedOptions.has(opt)) selectedOptions.delete(opt);
+      else selectedOptions.add(opt);
+      render();
+    });
+    document.getElementById('clearOptionsFilter').addEventListener('click', () => {
+      selectedOptions.clear();
       render();
     });
     priceSliderEl.addEventListener('input', () => {
