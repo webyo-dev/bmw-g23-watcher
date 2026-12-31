@@ -1,6 +1,6 @@
 # BMW Série 4 Cabriolet (G23) — Toutes les annonces
 
-> Mis à jour le **31/12/2026 15:33:00** (heure de Paris) · Critères : G23 Cabriolet **LCI** · `>= 2024-03` · Pack M Sport · Noir · `< 48 000 €`
+> Mis à jour le **31/12/2026 19:38:55** (heure de Paris) · Critères : G23 Cabriolet **LCI** · `>= 2024-03` · Pack M Sport · Noir · `< 48 000 €`
 
 | Indicateur | Valeur |
 | --- | --- |
@@ -29,11 +29,11 @@
 | Score | Prix | Écart médiane | 1ère MEC | Km | Moteur | Lieu | Source | Annonce |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | **9.2/10** | ~~42 990 €~~ | -2 985 € | 2024-05 | 21 000 km | 420i | Dieppe (76200) | `leboncoin` | 🚫 *(non vue depuis 2026-12-27)* [BMW SERIE 4 G23 420i 2.0 184 cv M Sport - Garantie 2029 - Pack carbone - Caméra 360 - Attelage électrique](https://www.leboncoin.fr/ad/voitures/3332243991) |
-| **7.9/10** | **47 490 €** | +1 515 € | 2026-02 | 25 512 km | 420i | FREJUS (83600) · JPV | `autoscout24` | [BMW 420 420iA 184ch M Sport Noir](https://www.autoscout24.fr/offres/bmw-420-420ia-184ch-m-sport-essence-noir-cat_ma13mo20289-2c5bed89-205a-484a-b474-ce2ec6a596b2) |
+| **7.9/10** | **47 490 €** | +1 515 € | 2026-02 | 25 512 km | 420i | FREJUS (83600) · JPV | `autoscout24` | 🆕 [BMW 420 420iA 184ch M Sport Noir](https://www.autoscout24.fr/offres/bmw-420-420ia-184ch-m-sport-essence-noir-cat_ma13mo20289-2c5bed89-205a-484a-b474-ce2ec6a596b2) |
 | **7.7/10** | ~~47 990 €~~ | +2 015 € | 2025-04 | 19 533 km | 420i | Saint-Thurial (35310) | `leboncoin` | 🚫 *(non vue depuis 2026-12-28)* [Bmw SERIE 4 CABRIOLET (G23) 420IA 184CH M SPORT](https://www.leboncoin.fr/ad/voitures/3124205117) |
 | **7.6/10** | **47 490 €** | +1 515 € | 2026-02 | 25 512 km | 420i | Fréjus (83600) | `leboncoin` | [Bmw Série 4 Cabriolet 420iA 184ch M Sport](https://www.leboncoin.fr/ad/voitures/3271129959) |
 | **7.4/10** | ~~44 990 €~~ | -985 € | 2024-04 | 32 400 km | 420i | Cholet (49300) | `leboncoin` | 🚫 *(non vue depuis 2026-12-27)* [Bmw SERIE 4 CABRIOLET (G23) 420IA 184CH M SPORT](https://www.leboncoin.fr/ad/voitures/3325578359) |
-| **7.2/10** | **44 990 €** | -985 € | 2024 (mois N/C) | 23 701 km | 420i | Dép. 85 · BMW - MINI ENVERGURE LES SABLES D'OLONNES | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120710320.html) |
+| **7.2/10** | **44 990 €** | -985 € | 2024 (mois N/C) | 23 701 km | 420i | Dép. 85 · BMW - MINI ENVERGURE LES SABLES D'OLONNES | `lacentrale` | 🆕 [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120710320.html) |
 | **7.2/10** | **45 900 €** | -75 € | 2024 (mois N/C) | 19 795 km | 420i | Dép. 21 · Car Avenue BMW MINI Dijon | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120140638.html) |
 | **6.8/10** | **47 284 €** | +1 309 € | 2026 (mois N/C) | 12 724 km | 420i | Dép. 94 · BMW MINI BYmyCAR BAC CHENNEVIERES | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120528483.html) |
 | **6.8/10** | **47 490 €** | +1 515 € | 2026 (mois N/C) | 25 512 km | 420i | Dép. 83 · JPV BMW MINI FREJUS | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120218488.html) |

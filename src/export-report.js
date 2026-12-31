@@ -107,6 +107,42 @@ function extractSellerLocation(row) {
 }
 
 /**
+ * Parse une date issue de SQLite (`YYYY-MM-DD`, `YYYY-MM-DD HH:mm:ss` ou ISO) de manière fiable.
+ *
+ * @param {string|null|undefined} raw - Chaîne date brute.
+ * @returns {number|null} Timestamp en ms ou `null`.
+ */
+function parseDateMs(raw) {
+  if (!raw) return null;
+  const s = String(raw).trim();
+  if (!s) return null;
+  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(s) ? s.replace(' ', 'T') : s;
+  const ms = Date.parse(normalized);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/**
+ * Indique si une annonce a moins de 7 jours (selon `published_at`, ou à défaut `first_seen_at`).
+ *
+ * @param {object} row - Annonce SQLite.
+ * @param {number} [nowMs=Date.now()] - Timestamp de référence.
+ * @returns {{ isRecent: boolean, daysAgo: number|null, dateSource: 'published'|'seen'|null }}
+ */
+function getRecencyInfo(row, nowMs = Date.now()) {
+  const pubMs = parseDateMs(row?.published_at);
+  const seenMs = parseDateMs(row?.first_seen_at);
+  const refMs = pubMs ?? seenMs;
+  if (refMs === null) return { isRecent: false, daysAgo: null, dateSource: null };
+  const diffMs = Math.max(0, nowMs - refMs);
+  const daysAgo = Math.floor(diffMs / (24 * 60 * 60 * 1000));
+  return {
+    isRecent: diffMs <= 7 * 24 * 60 * 60 * 1000,
+    daysAgo,
+    dateSource: pubMs !== null ? 'published' : 'seen'
+  };
+}
+
+/**
  * Détermine la disponibilité calculée d'une annonce à partir de `matched_options`
  * et de l'écart entre son `last_seen_at` et le dernier scan réussi de sa source.
  *
@@ -387,11 +423,13 @@ function buildMarkdownReport({
     '| --- | --- | --- | --- | --- | --- | --- | --- | --- |'
   );
 
+  const nowMs = Date.parse(generatedAt) || Date.now();
   for (const row of eligibleListings) {
     const avail = resolveListingAvailability(row, latestSeenBySource);
+    const rec = getRecencyInfo(row, nowMs);
     const availPrefix = avail.availability === 'unavailable'
       ? `🚫 *(non vue depuis ${String(avail.lastSeenAt || '').slice(0, 10)})* `
-      : '';
+      : (rec.isRecent ? `🆕 ` : '');
     const drop = row.price < row.initial_price ? ` *(📉 ${formatEur(row.price - row.initial_price)})*` : '';
     const priceCell = avail.availability === 'unavailable'
       ? `~~${formatEur(row.price)}~~`
@@ -521,6 +559,8 @@ function buildHtmlDashboard({
       lciStatus: row.parsedOptions?.lciStatus || 'unknown',
       options: row.parsedOptions?.desirableOptions || [],
       publishedAt: row.published_at || row.first_seen_at,
+      publishedAtRaw: row.published_at || '',
+      firstSeenAt: row.first_seen_at || '',
       lastSeenAt: avail.lastSeenAt,
       availability: avail.availability,
       inactiveSince: avail.inactiveSince,
@@ -1286,6 +1326,26 @@ function buildHtmlDashboard({
     .avail-banner small { font-weight: 500; opacity: 0.85; font-size: 0.7rem; }
     .pill.warn-pill { color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
     .pill.warn-pill.active { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .card.is-recent {
+      border-color: rgba(56, 189, 248, 0.65);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25), 0 10px 26px -12px rgba(14, 165, 233, 0.45);
+      background: linear-gradient(180deg, rgba(14, 165, 233, 0.08) 0%, var(--surface) 42%);
+    }
+    .card.is-recent:hover {
+      border-color: #38bdf8;
+      background: linear-gradient(180deg, rgba(14, 165, 233, 0.12) 0%, var(--surface-hover) 48%);
+    }
+    .new-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(14, 165, 233, 0.2);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      white-space: nowrap;
+    }
+    .source-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -1342,6 +1402,7 @@ function buildHtmlDashboard({
       <button class="pill active" data-source="all">Toutes</button>
       ${sources.map((src) => `<button class="pill" data-source="${escapeHtml(src)}">${escapeHtml(src)}</button>`).join('')}
       <button class="pill" id="dropOnly">📉 Baisses</button>
+      <button class="pill" id="recentOnly">🆕 &lt; 7 jours (<span id="cntRecent">0</span>)</button>
       <button class="pill" id="wheels19Only">🛞 19" confirmées</button>
       <button class="pill" id="toggleOptionsFilter">🎛️ Options<span id="optionsFilterCount"></span></button>
       <div class="price-slider">
@@ -1727,6 +1788,31 @@ function buildHtmlDashboard({
         return new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
       } catch { return String(iso).slice(0, 10); }
     };
+    const parseAnyDateMs = (raw) => {
+      if (!raw) return null;
+      const s = String(raw).trim();
+      if (!s) return null;
+      const norm = /^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}/.test(s) ? s.replace(' ', 'T') : s;
+      const ms = Date.parse(norm);
+      return Number.isFinite(ms) ? ms : null;
+    };
+    const getRecencyInfo = (item) => {
+      const pubMs = parseAnyDateMs(item.publishedAtRaw);
+      const seenMs = parseAnyDateMs(item.firstSeenAt);
+      const refMs = pubMs ?? seenMs;
+      if (refMs === null) return { isRecent: false, daysAgo: null, label: '', title: '' };
+      const diffMs = Math.max(0, Date.now() - refMs);
+      const daysAgo = Math.floor(diffMs / 86400000);
+      const isRecent = diffMs <= 7 * 86400000;
+      const verb = pubMs !== null ? 'Publiée' : 'Vue';
+      const rel = daysAgo === 0 ? 'aujourd’hui' : (daysAgo === 1 ? 'hier' : 'il y a ' + daysAgo + ' j');
+      return {
+        isRecent,
+        daysAgo,
+        label: '🆕 ' + (daysAgo === 0 ? 'Aujourd’hui' : (daysAgo === 1 ? 'Hier' : 'Il y a ' + daysAgo + ' j')),
+        title: verb + ' ' + rel + (pubMs === null ? ' (date de publication non fournie)' : '')
+      };
+    };
     const effectiveAvailability = (item) => {
       const d = getDetail(item.key);
       if (d.availability && ['active', 'reserved', 'sold', 'disabled'].includes(d.availability)) {
@@ -2059,6 +2145,7 @@ function buildHtmlDashboard({
     let activeTriage = 'active';
     let activeSource = 'all';
     let onlyDrops = false;
+    let onlyRecent = false;
     let onlyWheels19 = false;
     let compFollowFilters = true;
     let selectedOptions = new Set();
@@ -2162,6 +2249,12 @@ function buildHtmlDashboard({
       const stClass = st ? ' status-' + st : '';
       const av = effectiveAvailability(item);
       const avClass = av.status !== 'active' ? ' avail-' + av.status : '';
+      const rec = getRecencyInfo(item);
+      const isHighlightedRecent = rec.isRecent && !isUnavailableStatus(av.status);
+      const recentClass = isHighlightedRecent ? ' is-recent' : '';
+      const recentBadge = isHighlightedRecent
+        ? '<span class="new-badge" title="' + esc(rec.title) + '">' + esc(rec.label) + '</span>'
+        : '';
       const availBanner = av.status !== 'active'
         ? '<div class="avail-banner ' + av.status + '">'
             + '<span>' + esc(availabilityLabel(av)) + '</span>'
@@ -2172,10 +2265,10 @@ function buildHtmlDashboard({
       const isCompared = compareKeys.includes(item.key);
       const hasCustom = Boolean(d.mec || d.lci || d.wheels || d.warranty || d.histStatus || d.histUrl || d.notes || d.availability || pricing.hasCustomPricing || (d.options && d.options.length));
 
-      return '<article class="card' + stClass + avClass + '">'
+      return '<article class="card' + stClass + avClass + recentClass + '">'
         + availBanner
         + '<div class="card-top">'
-        +   '<span class="source-tag">' + esc(item.source) + '</span>'
+        +   '<div class="source-group"><span class="source-tag">' + esc(item.source) + '</span>' + recentBadge + '</div>'
         +   '<div class="score-group">'
         +     '<span class="appreciation-badge ' + scoreInfo.appreciation.cls + '">' + esc(scoreInfo.appreciation.label) + '</span>'
         +     '<span class="' + scoreClass + '" title="' + (scoreInfo.hasPersonalRating ? 'Note globale (50% IA ' + scoreInfo.autoScore.toFixed(1) + ' + 50% Perso ' + scoreInfo.personalRating.toFixed(1) + ')' : (scoreInfo.adjusted ? 'Note recalculée (base ' + scoreInfo.baseScore.toFixed(1) + '/10)' : 'Note automatique')) + '">' + scoreLabel + '</span>'
@@ -2228,6 +2321,7 @@ function buildHtmlDashboard({
       const activeCriteria = [];
       if (activeSource !== 'all') activeCriteria.push(activeSource);
       if (onlyDrops) activeCriteria.push('Baisses');
+      if (onlyRecent) activeCriteria.push('< 7 jours');
       if (onlyWheels19) activeCriteria.push('19" confirmées');
       if (maxPriceFilter < maxSliderPrice) activeCriteria.push('≤ ' + eur(maxPriceFilter));
       for (const opt of selectedOptions) activeCriteria.push(opt);
@@ -2241,6 +2335,7 @@ function buildHtmlDashboard({
         pool = pool.filter((item) => {
           if (activeSource !== 'all' && item.source !== activeSource) return false;
           if (onlyDrops && item.priceDrop >= 0) return false;
+          if (onlyRecent && !getRecencyInfo(item).isRecent) return false;
           if (onlyWheels19 && effectiveWheels(item) !== '19_confirmed') return false;
           if (selectedOptions.size > 0) {
             for (const opt of selectedOptions) {
@@ -2302,6 +2397,8 @@ function buildHtmlDashboard({
           if (diff >= 500) pros.push(eur(diff) + ' sous la médiane (-' + Math.round((diff / medianPrice) * 100) + '%)');
         }
         if (item.priceDrop < 0) pros.push('Baisse récente de ' + eur(item.priceDrop));
+        const rec = getRecencyInfo(item);
+        if (rec.isRecent) pros.push(rec.title);
         if (typeof item.mileage === 'number' && item.mileage <= 20000) pros.push('Très faible km (' + km(item.mileage) + ')');
         if (effLci === 'lci_confirmed') pros.push('LCI confirmé');
         if (effWheels === '19_confirmed') pros.push('Jantes 19" confirmées');
@@ -2391,7 +2488,7 @@ function buildHtmlDashboard({
       const q = document.getElementById('search').value.trim().toLowerCase();
       const sort = document.getElementById('sort').value;
 
-      let cntApproved = 0, cntSaved = 0, cntHidden = 0, cntPending = 0, cntUnavailable = 0;
+      let cntApproved = 0, cntSaved = 0, cntHidden = 0, cntPending = 0, cntUnavailable = 0, cntRecent = 0;
       for (const item of DATA.eligible) {
         const s = getStatus(item.key);
         const av = effectiveAvailability(item);
@@ -2400,6 +2497,7 @@ function buildHtmlDashboard({
         else if (s === 'hidden') cntHidden++;
         else cntPending++;
         if (s !== 'hidden' && isUnavailableStatus(av.status)) cntUnavailable++;
+        if (s !== 'hidden' && !isUnavailableStatus(av.status) && getRecencyInfo(item).isRecent) cntRecent++;
       }
       document.getElementById('cntActive').textContent = String(DATA.eligible.length - cntHidden);
       document.getElementById('cntApproved').textContent = String(cntApproved);
@@ -2407,6 +2505,8 @@ function buildHtmlDashboard({
       document.getElementById('cntPending').textContent = String(cntPending);
       document.getElementById('cntUnavailable').textContent = String(cntUnavailable);
       document.getElementById('cntHidden').textContent = String(cntHidden);
+      const cntRecentEl = document.getElementById('cntRecent');
+      if (cntRecentEl) cntRecentEl.textContent = String(cntRecent);
       document.getElementById('triageUnavailableBtn').classList.toggle('warn-pill', cntUnavailable > 0);
 
       let list = DATA.eligible.filter((item) => {
@@ -2420,6 +2520,7 @@ function buildHtmlDashboard({
         if (activeTriage === 'hidden' && st !== 'hidden') return false;
         if (activeSource !== 'all' && item.source !== activeSource) return false;
         if (onlyDrops && item.priceDrop >= 0) return false;
+        if (onlyRecent && !getRecencyInfo(item).isRecent) return false;
         if (onlyWheels19 && effectiveWheels(item) !== '19_confirmed') return false;
         if (selectedOptions.size > 0) {
           for (const opt of selectedOptions) {
@@ -3076,6 +3177,11 @@ function buildHtmlDashboard({
     document.getElementById('dropOnly').addEventListener('click', (e) => {
       onlyDrops = !onlyDrops;
       e.currentTarget.classList.toggle('active', onlyDrops);
+      render();
+    });
+    document.getElementById('recentOnly').addEventListener('click', (e) => {
+      onlyRecent = !onlyRecent;
+      e.currentTarget.classList.toggle('active', onlyRecent);
       render();
     });
     document.getElementById('wheels19Only').addEventListener('click', (e) => {
