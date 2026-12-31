@@ -1,6 +1,6 @@
 # BMW Série 4 Cabriolet (G23) — Toutes les annonces
 
-> Mis à jour le **31/12/2026 19:39:54** (heure de Paris) · Critères : G23 Cabriolet **LCI** · `>= 2024-03` · Pack M Sport · Noir · `< 48 000 €`
+> Mis à jour le **01/01/2027 00:39:00** (heure de Paris) · Critères : G23 Cabriolet **LCI** · `>= 2024-03` · Pack M Sport · Noir · `< 48 000 €`
 
 | Indicateur | Valeur |
 | --- | --- |
@@ -55,16 +55,16 @@
 | 0.0/10 | ~~49 799 €~~ | 2026-04 | 11 110 km | 420i | Villeneuve d'Ascq (59650) · BMW LILLE - AUTOSPHERE | `autoscout24` | 🚫 *(non vue depuis 2026-12-26)* [BMW 420 420iA 184ch M Sport Noir](https://www.autoscout24.fr/offres/bmw-420-420ia-184ch-m-sport-essence-noir-cat_ma13mo20289-bf0160c9-591b-4af8-9a88-d45b7e989ec3) |
 | 0.0/10 | ~~49 799 €~~ | 2026 (mois N/C) | 11 110 km | 420i | Dép. 59 · BMW LILLE  - GROUPE AUTOSPHERE | `lacentrale` | 🚫 *(non vue depuis 2026-12-26)* [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120660783.html) |
 | 0.0/10 | ~~49 799 €~~ | 2026-04 | 11 110 km | 420i | Villeneuve-d'Ascq (59650) | `leboncoin` | 🚫 *(non vue depuis 2026-12-26)* [Bmw Série 4 Cabriolet 420iA 184ch M Sport](https://www.leboncoin.fr/ad/voitures/3331931470) |
-| 0.0/10 | 49 900 € | 2025-02 | 22 500 km | 420i | Beaucouze (49000) · BMW Dynamism Automobiles | `autoscout24` | [BMW 420 420iA 184ch M Sport Noir](https://www.autoscout24.fr/offres/bmw-420-420ia-184ch-m-sport-essence-noir-cat_ma13mo20289-71d16993-cd69-46ec-be2b-56e602f80b12) |
 | 0.0/10 | 49 900 € | 2026-02 | 10 964 km | 420i | LORIENT (56100) · LATITUDE AUTOMOBILES | `autoscout24` | [BMW 420 420iA 184ch M Sport Noir](https://www.autoscout24.fr/offres/bmw-420-420ia-184ch-m-sport-essence-noir-cat_ma13mo20289-dbdbd981-be86-41c1-bb5a-08b4a5d9e2ef) |
+| 0.0/10 | 49 900 € | 2025-02 | 22 500 km | 420i | Beaucouze (49000) · BMW Dynamism Automobiles | `autoscout24` | [BMW 420 420iA 184ch M Sport Noir](https://www.autoscout24.fr/offres/bmw-420-420ia-184ch-m-sport-essence-noir-cat_ma13mo20289-71d16993-cd69-46ec-be2b-56e602f80b12) |
+| 0.0/10 | 49 900 € | 2026 (mois N/C) | 14 150 km | 420i | Dép. 57 · Car Avenue BMW MINI Terville | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120402751.html) |
 | 0.0/10 | 49 900 € | 2025 (mois N/C) | 22 500 km | 420i | Dép. 49 · BMW - MINI ENVERGURE ANGERS | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120284203.html) |
 | 0.0/10 | 49 900 € | 2026 (mois N/C) | 10 964 km | 420i | Dép. 56 · BMW / MINI Pautric Lorient | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120480343.html) |
 | 0.0/10 | 49 900 € | 2025 (mois N/C) | 11 845 km | 420i | Dép. 62 · BMW BAYERN AUTO SPORT CALAIS | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69118329472.html) |
-| 0.0/10 | 49 900 € | 2026 (mois N/C) | 14 150 km | 420i | Dép. 57 · Car Avenue BMW MINI Terville | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120402751.html) |
 | 0.0/10 | 49 900 € | 2025-02 | 22 500 km | 420i | Beaucouzé (49070) | `leboncoin` | [Bmw Série 4 Cabriolet 420iA 184ch M Sport](https://www.leboncoin.fr/ad/voitures/3202596657) |
+| 0.0/10 | 49 970 € | 2025 (mois N/C) | 12 754 km | 420i | Dép. 95 · BMW MINI HORIZON SAINT OUEN L AUMONE | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69119398928.html) |
 | 0.0/10 | 49 970 € | 2025 (mois N/C) | 10 848 km | 420i | Dép. 92 · BMW MINI HORIZON LA DEFENSE | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69119944711.html) |
 | 0.0/10 | 49 970 € | 2025 (mois N/C) | 12 573 km | 420i | Dép. 95 · BMW MINI HORIZON SAINT OUEN L AUMONE | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69118559192.html) |
-| 0.0/10 | 49 970 € | 2025 (mois N/C) | 12 754 km | 420i | Dép. 95 · BMW MINI HORIZON SAINT OUEN L AUMONE | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69119398928.html) |
 | 0.0/10 | 49 989 € | 2026 (mois N/C) | 15 207 km | 420i | Dép. 06 · LOUYET NICE | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120399647.html) |
 | 0.0/10 | 49 989 € | 2026-04 | 15 207 km | 420i | Nice (06200) | `leboncoin` | [Bmw Série 4 Cabriolet 420iA 184ch M Sport](https://www.leboncoin.fr/ad/voitures/3330334999) |
 | 0.0/10 | 49 990 € | 2026-04 | 17 900 km | 420i | SEYNOD (74601) · ARAVIS AUTOMOBILES | `autoscout24` | [BMW 420 420iA 184ch M Sport Noir](https://www.autoscout24.fr/offres/bmw-420-420ia-184ch-m-sport-essence-noir-cat_ma13mo20289-c578b05d-4f1a-49d1-b629-6d9af7bed1fe) |
@@ -75,8 +75,8 @@
 | 0.0/10 | 49 990 € | 2026-04 | 11 990 km | 420i | Sancé (71000) | `leboncoin` | [Bmw Série 4 Cabriolet 420iA 184ch M Sport](https://www.leboncoin.fr/ad/voitures/3313945441) |
 | 0.0/10 | 49 990 € | 2025-05 | 25 820 km | 420i | Amiens (80000) | `leboncoin` | [BMW Série 4 G23 LCI Cabriolet Cab 420i 184 ch BVA8 M Sport](https://www.leboncoin.fr/ad/voitures/3327872241) |
 | 0.0/10 | 49 995 € | 2025 (mois N/C) | 14 923 km | 420i | Dép. 06 · LOUYET NICE | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69119940341.html) |
+| 0.0/10 | 49 999 € | 2026 (mois N/C) | 12 816 km | 420i | Dép. 57 · Car Avenue BMW MINI Metz | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120596685.html) |
 | 0.0/10 | 49 999 € | 2026 (mois N/C) | 12 883 km | 420i | Dép. 90 · BMW Belfort - HESS Automobile | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120459116.html) |
 | 0.0/10 | 49 999 € | 2026 (mois N/C) | 11 517 km | 420i | Dép. 25 · BMW Besançon - HESS Automobile | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120488621.html) |
-| 0.0/10 | 49 999 € | 2026 (mois N/C) | 12 816 km | 420i | Dép. 57 · Car Avenue BMW MINI Metz | `lacentrale` | [BMW SERIE 4 G23 CABRIOLET phase 2 (G23) (2) CABRIOLET 420I 184 M SPORT BVA8](https://www.lacentrale.fr/auto-occasion-annonce-69120596685.html) |
 | 0.0/10 | 49 999 € | 2026-04 | 11 517 km | 420i | Miserey-Salines (25480) | `leboncoin` | [Bmw Série 4 Cabriolet 420iA 184ch M Sport](https://www.leboncoin.fr/ad/voitures/3318509255) |
 | 0.0/10 | 49 999 € | 2026-04 | 12 883 km | 420i | Belfort (90000) | `leboncoin` | [Bmw Série 4 Cabriolet 420iA 184ch M Sport](https://www.leboncoin.fr/ad/voitures/3319082609) |
