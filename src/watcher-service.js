@@ -80,7 +80,10 @@ export async function processCandidate({
       lciStatus: deterministic.extracted.lciStatus,
       lciMentioned: deterministic.extracted.lciMentioned,
       wheelStatus: deterministic.extracted.wheelStatus,
-      desirableOptions: deterministic.extracted.desirableOptions
+      desirableOptions: deterministic.extracted.desirableOptions,
+      availability: 'active',
+      missingRuns: 0,
+      inactiveSince: null
     };
 
     if (!existing) {
@@ -150,7 +153,10 @@ export async function processCandidate({
       summary: llmResult.summary
     },
     priceDeltaEur: scoreDetails.priceDeltaEur,
-    priceDeltaPct: scoreDetails.priceDeltaPct
+    priceDeltaPct: scoreDetails.priceDeltaPct,
+    availability: 'active',
+    missingRuns: 0,
+    inactiveSince: null
   };
 
   const payloadForDb = {
@@ -284,13 +290,18 @@ export async function runIngestionCycle({
     rejectedLlm: 0,
     unchanged: 0,
     updatedMinor: 0,
+    markedUnavailable: 0,
     alertsSent: 0,
     alerts: [],
     providerErrors: []
   };
 
+  const seenBySource = new Map();
+  const failedSources = new Set();
+
   for (const provider of providers) {
     logger.info(`Interrogation du provider "${provider.name}" (mode=${mode})`);
+    let providerHadError = false;
     try {
       for await (const pageBatch of provider.fetchPages({ mode, months })) {
         logger.debug(`Page ${pageBatch.page}${pageBatch.totalPages ? `/${pageBatch.totalPages}` : ''} reçue`, {
@@ -302,6 +313,11 @@ export async function runIngestionCycle({
 
         for (const candidate of pageBatch.items) {
           summary.seen += 1;
+          if (!seenBySource.has(candidate.source)) {
+            seenBySource.set(candidate.source, new Set());
+          }
+          seenBySource.get(candidate.source).add(String(candidate.externalId));
+
           const result = await processCandidate({
             candidate,
             repo,
@@ -354,8 +370,33 @@ export async function runIngestionCycle({
         }
       }
     } catch (error) {
+      providerHadError = true;
+      failedSources.add(provider.name);
       logger.error(`Erreur sur le provider "${provider.name}" : ${error.message}`);
       summary.providerErrors.push({ provider: provider.name, error: error.message });
+    }
+    if (providerHadError) {
+      for (const source of [...seenBySource.keys()]) {
+        if (source === provider.name) {
+          failedSources.add(source);
+        }
+      }
+    }
+  }
+
+  // En mode watch, marque les annonces absentes des sources qui ont répondu sans erreur
+  if (mode === 'watch' && typeof repo.markMissingListings === 'function') {
+    const safeSeenBySource = new Map();
+    for (const [source, ids] of seenBySource.entries()) {
+      if (!failedSources.has(source) && ids.size > 0) {
+        safeSeenBySource.set(source, ids);
+      }
+    }
+    if (safeSeenBySource.size > 0) {
+      summary.markedUnavailable = repo.markMissingListings({ seenBySource: safeSeenBySource });
+      if (summary.markedUnavailable > 0) {
+        logger.info(`${summary.markedUnavailable} annonce(s) absente(s) marquée(s) indisponible(s)`);
+      }
     }
   }
 

@@ -107,6 +107,36 @@ function extractSellerLocation(row) {
 }
 
 /**
+ * Détermine la disponibilité calculée d'une annonce à partir de `matched_options`
+ * et de l'écart entre son `last_seen_at` et le dernier scan réussi de sa source.
+ *
+ * @param {object} row - Annonce issue de SQLite.
+ * @param {Record<string, string>} latestSeenBySource - Dernier `last_seen_at` ISO par source.
+ * @returns {{ availability: 'active'|'unavailable', lastSeenAt: string, inactiveSince: string|null, missingRuns: number }}
+ */
+function resolveListingAvailability(row, latestSeenBySource) {
+  const lastSeenAt = row?.last_seen_at || '';
+  const optAvail = row?.parsedOptions?.availability;
+  const missingRuns = Number(row?.parsedOptions?.missingRuns || 0);
+  const inactiveSince = row?.parsedOptions?.inactiveSince || null;
+
+  if (optAvail === 'unavailable') {
+    return { availability: 'unavailable', lastSeenAt, inactiveSince: inactiveSince || lastSeenAt || null, missingRuns: Math.max(1, missingRuns) };
+  }
+
+  const latestForSource = latestSeenBySource?.[row?.source];
+  if (latestForSource && lastSeenAt) {
+    const gapMs = Date.parse(latestForSource) - Date.parse(lastSeenAt);
+    // Si l'annonce n'a pas été vue depuis au moins 12h alors que sa source a bien tourné ensuite
+    if (Number.isFinite(gapMs) && gapMs >= 12 * 60 * 60 * 1000) {
+      return { availability: 'unavailable', lastSeenAt, inactiveSince: inactiveSince || lastSeenAt, missingRuns: Math.max(1, missingRuns) };
+    }
+  }
+
+  return { availability: 'active', lastSeenAt, inactiveSince: null, missingRuns: 0 };
+}
+
+/**
  * Construit les faits saillants (points forts + points à vérifier) d'une annonce à partir de ses données réelles.
  *
  * @param {object} row - Annonce issue de SQLite (avec `parsedOptions`).
@@ -309,7 +339,8 @@ function buildMarkdownReport({
   baseline,
   comparator,
   maxAllowedExclusive,
-  generatedAt
+  generatedAt,
+  latestSeenBySource = {}
 }) {
   const updatedStr = new Date(generatedAt).toLocaleString('fr-FR', {
     timeZone: 'Europe/Paris'
@@ -357,13 +388,20 @@ function buildMarkdownReport({
   );
 
   for (const row of eligibleListings) {
+    const avail = resolveListingAvailability(row, latestSeenBySource);
+    const availPrefix = avail.availability === 'unavailable'
+      ? `🚫 *(non vue depuis ${String(avail.lastSeenAt || '').slice(0, 10)})* `
+      : '';
     const drop = row.price < row.initial_price ? ` *(📉 ${formatEur(row.price - row.initial_price)})*` : '';
+    const priceCell = avail.availability === 'unavailable'
+      ? `~~${formatEur(row.price)}~~`
+      : `**${formatEur(row.price)}**${drop}`;
     const delta =
       typeof baseline.medianPrice === 'number'
         ? `${row.price - baseline.medianPrice > 0 ? '+' : ''}${formatEur(row.price - baseline.medianPrice)}`
         : 'N/C';
     lines.push(
-      `| **${Number(row.score).toFixed(1)}/10** | **${formatEur(row.price)}**${drop} | ${delta} | ${escapeMd(formatRegistration(row))} | ${formatKm(row.mileage)} | ${escapeMd(row.engine || 'N/C')} | ${escapeMd(extractSellerLocation(row) || 'N/C')} | \`${escapeMd(row.source)}\` | [${escapeMd(row.title)}](${row.url}) |`
+      `| **${Number(row.score).toFixed(1)}/10** | ${priceCell} | ${delta} | ${escapeMd(formatRegistration(row))} | ${formatKm(row.mileage)} | ${escapeMd(row.engine || 'N/C')} | ${escapeMd(extractSellerLocation(row) || 'N/C')} | \`${escapeMd(row.source)}\` | ${availPrefix}[${escapeMd(row.title)}](${row.url}) |`
     );
   }
 
@@ -376,8 +414,15 @@ function buildMarkdownReport({
       '| --- | --- | --- | --- | --- | --- | --- | --- |'
     );
     for (const row of watchedListings) {
+      const avail = resolveListingAvailability(row, latestSeenBySource);
+      const availPrefix = avail.availability === 'unavailable'
+        ? `🚫 *(non vue depuis ${String(avail.lastSeenAt || '').slice(0, 10)})* `
+        : '';
+      const priceCell = avail.availability === 'unavailable'
+        ? `~~${formatEur(row.price)}~~`
+        : formatEur(row.price);
       lines.push(
-        `| ${Number(row.score).toFixed(1)}/10 | ${formatEur(row.price)} | ${escapeMd(formatRegistration(row))} | ${formatKm(row.mileage)} | ${escapeMd(row.engine || 'N/C')} | ${escapeMd(extractSellerLocation(row) || 'N/C')} | \`${escapeMd(row.source)}\` | [${escapeMd(row.title)}](${row.url}) |`
+        `| ${Number(row.score).toFixed(1)}/10 | ${priceCell} | ${escapeMd(formatRegistration(row))} | ${formatKm(row.mileage)} | ${escapeMd(row.engine || 'N/C')} | ${escapeMd(extractSellerLocation(row) || 'N/C')} | \`${escapeMd(row.source)}\` | ${availPrefix}[${escapeMd(row.title)}](${row.url}) |`
       );
     }
   }
@@ -398,7 +443,8 @@ function buildHtmlDashboard({
   baseline,
   comparator,
   maxAllowedExclusive,
-  generatedAt
+  generatedAt,
+  latestSeenBySource = {}
 }) {
   const updatedStr = new Date(generatedAt).toLocaleString('fr-FR', {
     timeZone: 'Europe/Paris'
@@ -450,51 +496,42 @@ function buildHtmlDashboard({
     </section>`
       : '';
 
+  const mapListingForPayload = (row) => {
+    const avail = resolveListingAvailability(row, latestSeenBySource);
+    return {
+      key: `${row.source}:${row.external_id}`,
+      id: row.id,
+      source: row.source,
+      url: row.url,
+      title: row.title,
+      description: String(row.description || '').slice(0, 1800),
+      price: row.price,
+      initialPrice: row.initial_price,
+      priceDrop: row.price < row.initial_price ? row.price - row.initial_price : 0,
+      mileage: row.mileage,
+      firstRegistration: formatRegistration(row),
+      engine: row.engine || 'N/C',
+      color: row.color || 'Noir',
+      location: extractSellerLocation(row),
+      score: Number(row.score || 0),
+      wheelStatus: row.parsedOptions?.wheelStatus || 'unknown',
+      lciStatus: row.parsedOptions?.lciStatus || 'unknown',
+      options: row.parsedOptions?.desirableOptions || [],
+      publishedAt: row.published_at || row.first_seen_at,
+      lastSeenAt: avail.lastSeenAt,
+      availability: avail.availability,
+      inactiveSince: avail.inactiveSince,
+      missingRuns: avail.missingRuns
+    };
+  };
+
   const payload = {
     medianPrice: baseline.medianPrice,
     maxAllowedExclusive,
-    eligible: eligibleListings.map((row) => ({
-      key: `${row.source}:${row.external_id}`,
-      id: row.id,
-      source: row.source,
-      url: row.url,
-      title: row.title,
-      description: String(row.description || '').slice(0, 1800),
-      price: row.price,
-      initialPrice: row.initial_price,
-      priceDrop: row.price < row.initial_price ? row.price - row.initial_price : 0,
-      mileage: row.mileage,
-      firstRegistration: formatRegistration(row),
-      engine: row.engine || 'N/C',
-      color: row.color || 'Noir',
-      location: extractSellerLocation(row),
-      score: Number(row.score || 0),
-      wheelStatus: row.parsedOptions?.wheelStatus || 'unknown',
-      lciStatus: row.parsedOptions?.lciStatus || 'unknown',
-      options: row.parsedOptions?.desirableOptions || [],
-      publishedAt: row.published_at || row.first_seen_at
-    })),
-    watched: watchedListings.map((row) => ({
-      key: `${row.source}:${row.external_id}`,
-      id: row.id,
-      source: row.source,
-      url: row.url,
-      title: row.title,
-      description: String(row.description || '').slice(0, 1800),
-      price: row.price,
-      initialPrice: row.initial_price,
-      priceDrop: row.price < row.initial_price ? row.price - row.initial_price : 0,
-      mileage: row.mileage,
-      firstRegistration: formatRegistration(row),
-      engine: row.engine || 'N/C',
-      color: row.color || 'Noir',
-      location: extractSellerLocation(row),
-      score: Number(row.score || 0),
-      wheelStatus: row.parsedOptions?.wheelStatus || 'unknown',
-      lciStatus: row.parsedOptions?.lciStatus || 'unknown',
-      options: row.parsedOptions?.desirableOptions || [],
-      publishedAt: row.published_at || row.first_seen_at
-    }))
+    generatedAt,
+    latestSeenBySource,
+    eligible: eligibleListings.map(mapListingForPayload),
+    watched: watchedListings.map(mapListingForPayload)
   };
 
   const sources = [...new Set([...eligibleListings, ...watchedListings].map((r) => r.source))].sort();
@@ -1160,6 +1197,92 @@ function buildHtmlDashboard({
     .budget-preview .bp-val { font-size: 0.98rem; font-weight: 700; margin-top: 2px; }
     .budget-preview .bp-val.pos { color: #34d399; }
     .budget-preview .bp-val.neg { color: #fca5a5; }
+    .header-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .sync-btn {
+      background: linear-gradient(135deg, #1c69d4 0%, #2563eb 100%);
+      color: #fff;
+      border: 1px solid rgba(59, 130, 246, 0.7);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .sync-btn:hover { background: linear-gradient(135deg, #2577e6 0%, #3b82f6 100%); }
+    .sync-btn:disabled { opacity: 0.65; cursor: wait; }
+    .sync-cfg-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .sync-cfg-btn:hover { color: var(--text); border-color: var(--accent); }
+    .sync-status {
+      font-size: 0.78rem;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #93c5fd;
+      display: none;
+    }
+    .sync-status.show { display: inline-flex; align-items: center; gap: 6px; }
+    .sync-status.ok { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+    .sync-status.err { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    .card.avail-sold, .card.avail-disabled {
+      opacity: 0.68;
+      border-color: rgba(239, 68, 68, 0.55);
+      border-style: dashed;
+    }
+    .card.avail-unavailable {
+      opacity: 0.78;
+      border-color: rgba(245, 158, 11, 0.55);
+      border-style: dashed;
+    }
+    .card.avail-reserved {
+      border-color: rgba(245, 158, 11, 0.65);
+    }
+    .avail-banner {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .avail-banner.sold, .avail-banner.disabled {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+    .avail-banner.unavailable {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+    .avail-banner.reserved {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+    .avail-banner small { font-weight: 500; opacity: 0.85; font-size: 0.7rem; }
+    .pill.warn-pill { color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+    .pill.warn-pill.active { background: #dc2626; border-color: #dc2626; color: #fff; }
   </style>
 </head>
 <body>
@@ -1169,7 +1292,12 @@ function buildHtmlDashboard({
         <h1>BMW Série 4 Cabriolet (G23) — Veille</h1>
         <div class="subtitle">G23 Cabriolet LCI · &ge; 2024-03 · Pack M Sport · Noir · &lt; ${escapeHtml(formatEur(maxAllowedExclusive))}</div>
       </div>
-      <div class="badge-updated">Mis à jour : ${escapeHtml(updatedStr)} (Paris)</div>
+      <div class="header-right">
+        <span class="sync-status" id="syncStatus"></span>
+        <button type="button" class="sync-btn" id="runSyncBtn" title="Lancer une synchronisation GitHub Actions pour récupérer les nouvelles annonces et détecter les désactivées/vendues">🔄 Synchroniser</button>
+        <button type="button" class="sync-cfg-btn" id="openSyncConfig" title="Configurer le token GitHub pour lancer la synchro en 1 clic">⚙️</button>
+        <div class="badge-updated">Mis à jour : ${escapeHtml(updatedStr)} (Paris)</div>
+      </div>
     </header>
 
     <div class="kpis">
@@ -1188,6 +1316,7 @@ function buildHtmlDashboard({
       <button class="pill" data-triage="approved">⭐ Validées (<span id="cntApproved">0</span>)</button>
       <button class="pill" data-triage="saved">⏸️ De côté (<span id="cntSaved">0</span>)</button>
       <button class="pill" data-triage="pending">À trier (<span id="cntPending">0</span>)</button>
+      <button class="pill" data-triage="unavailable" id="triageUnavailableBtn">🚫 Vendues / Désactivées (<span id="cntUnavailable">0</span>)</button>
       <button class="pill" data-triage="hidden">🗑️ Masquées (<span id="cntHidden">0</span>)</button>
       <span class="triage-spacer"></span>
       <button class="triage-io" id="openAiConfig" title="Configurer une clé IA (Gemini gratuit ou OpenAI) stockée uniquement dans votre navigateur">⚙️ Clé IA</button>
@@ -1301,6 +1430,16 @@ function buildHtmlDashboard({
             <div class="field">
               <label for="dLocation">Lieu du vendeur</label>
               <input type="text" id="dLocation" placeholder="ex: Rennes (35), Lyon (69)" />
+            </div>
+            <div class="field">
+              <label for="dAvailability">Statut de l’annonce</label>
+              <select id="dAvailability">
+                <option value="">Auto (détecté lors de la synchro)</option>
+                <option value="active">✅ Disponible</option>
+                <option value="reserved">🤝 Réservée</option>
+                <option value="sold">🏷️ Vendue</option>
+                <option value="disabled">🚫 Désactivée / Expirée</option>
+              </select>
             </div>
           </div>
         </div>
@@ -1420,6 +1559,43 @@ function buildHtmlDashboard({
     </div>
   </div>
 
+  <div class="modal-backdrop" id="syncConfigModal">
+    <div class="modal" style="max-width:540px;">
+      <div class="modal-head">
+        <h3>🔄 Configurer la synchronisation GitHub</h3>
+        <button type="button" class="modal-close" id="closeSyncConfig">✕</button>
+      </div>
+      <p style="font-size:0.82rem;color:var(--muted);margin-bottom:14px;">
+        Pour lancer une synchro en <strong>1 clic</strong> depuis ce tableau de bord, renseignez un <em>Personal Access Token</em> GitHub (fine-grained) avec la permission <strong>Actions: Read &amp; Write</strong> sur ce dépôt. Il est stocké <strong>uniquement dans ce navigateur</strong> (<code>localStorage</code>).
+      </p>
+      <div class="form-grid">
+        <div class="field">
+          <label for="syncRepo">Dépôt GitHub (owner/repo)</label>
+          <input type="text" id="syncRepo" placeholder="webyo-dev/bmw-g23-watcher" />
+        </div>
+        <div class="field">
+          <label for="syncWorkflow">Fichier workflow</label>
+          <input type="text" id="syncWorkflow" placeholder="watch.yml" />
+        </div>
+        <div class="field">
+          <label for="syncBranch">Branche</label>
+          <input type="text" id="syncBranch" placeholder="main" />
+        </div>
+        <div class="field">
+          <label for="syncToken">Token GitHub (PAT)</label>
+          <input type="password" id="syncToken" placeholder="github_pat_... ou ghp_..." />
+        </div>
+      </div>
+      <div style="margin-top:12px;font-size:0.8rem;">
+        <a class="cmp-link" id="syncActionsFallbackLink" href="https://github.com/webyo-dev/bmw-g23-watcher/actions/workflows/watch.yml" target="_blank" rel="noopener noreferrer">↗ Ouvrir directement GitHub Actions (sans token) →</a>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-cancel" id="clearSyncConfig">Effacer le token</button>
+        <button type="button" class="btn-save" id="saveSyncConfig">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="aiConfigModal">
     <div class="modal" style="max-width:520px;">
       <div class="modal-head">
@@ -1472,6 +1648,7 @@ function buildHtmlDashboard({
     const TRIAGE_STORAGE_KEY = 'bmw_g23_triage_v1';
     const DETAILS_STORAGE_KEY = 'bmw_g23_details_v1';
     const AI_CONFIG_STORAGE_KEY = 'bmw_g23_ai_config_v1';
+    const SYNC_CONFIG_STORAGE_KEY = 'bmw_g23_sync_config_v1';
     const MANUAL_OPTIONS_LIST = [
       'BMW Curved Display',
       'BMW OS 8.5 (LCI uniquement)',
@@ -1526,6 +1703,30 @@ function buildHtmlDashboard({
     const effectiveLocation = (item) => {
       const d = getDetail(item.key);
       return d.location || item.location || '';
+    };
+    const formatShortDateFr = (iso) => {
+      if (!iso) return '';
+      try {
+        return new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+      } catch { return String(iso).slice(0, 10); }
+    };
+    const effectiveAvailability = (item) => {
+      const d = getDetail(item.key);
+      if (d.availability && ['active', 'reserved', 'sold', 'disabled'].includes(d.availability)) {
+        return { status: d.availability, manual: true, lastSeenAt: item.lastSeenAt || '' };
+      }
+      if (item.availability === 'unavailable') {
+        return { status: 'unavailable', manual: false, lastSeenAt: item.lastSeenAt || '', missingRuns: item.missingRuns || 1 };
+      }
+      return { status: 'active', manual: false, lastSeenAt: item.lastSeenAt || '' };
+    };
+    const isUnavailableStatus = (st) => st === 'sold' || st === 'disabled' || st === 'unavailable';
+    const availabilityLabel = (av) => {
+      if (av.status === 'sold') return '🏷️ VENDUE';
+      if (av.status === 'disabled') return '🚫 DÉSACTIVÉE';
+      if (av.status === 'reserved') return '🤝 RÉSERVÉE';
+      if (av.status === 'unavailable') return '🚫 NON VUE / DÉSACTIVÉE ?';
+      return '✅ Disponible';
     };
     const parseAmount = (val) => {
       if (val === '' || val === null || val === undefined) return 0;
@@ -1941,11 +2142,20 @@ function buildHtmlDashboard({
 
       const st = getStatus(item.key);
       const stClass = st ? ' status-' + st : '';
+      const av = effectiveAvailability(item);
+      const avClass = av.status !== 'active' ? ' avail-' + av.status : '';
+      const availBanner = av.status !== 'active'
+        ? '<div class="avail-banner ' + av.status + '">'
+            + '<span>' + esc(availabilityLabel(av)) + '</span>'
+            + (av.lastSeenAt ? '<small>Vue : ' + esc(formatShortDateFr(av.lastSeenAt)) + '</small>' : '')
+          + '</div>'
+        : '';
       const keyAttr = esc(item.key);
       const isCompared = compareKeys.includes(item.key);
-      const hasCustom = Boolean(d.mec || d.lci || d.wheels || d.warranty || d.histStatus || d.histUrl || d.notes || pricing.hasCustomPricing || (d.options && d.options.length));
+      const hasCustom = Boolean(d.mec || d.lci || d.wheels || d.warranty || d.histStatus || d.histUrl || d.notes || d.availability || pricing.hasCustomPricing || (d.options && d.options.length));
 
-      return '<article class="card' + stClass + '">'
+      return '<article class="card' + stClass + avClass + '">'
+        + availBanner
         + '<div class="card-top">'
         +   '<span class="source-tag">' + esc(item.source) + '</span>'
         +   '<div class="score-group">'
@@ -1994,8 +2204,8 @@ function buildHtmlDashboard({
       const grid = document.getElementById('comparatorGrid');
       if (!section || !grid) return;
 
-      // Exclut les annonces masquées manuellement
-      let pool = DATA.eligible.filter((i) => getStatus(i.key) !== 'hidden');
+      // Exclut les annonces masquées manuellement ou vendues/désactivées/absentes
+      let pool = DATA.eligible.filter((i) => getStatus(i.key) !== 'hidden' && !isUnavailableStatus(effectiveAvailability(i).status));
       // Si des non pré-LCI existent, on privilégie les vraies LCI / non exclues pour les podiums
       const lciPool = pool.filter((i) => effectiveLci(i) !== 'pre_lci');
       if (lciPool.length > 0) pool = lciPool;
@@ -2118,26 +2328,32 @@ function buildHtmlDashboard({
       const q = document.getElementById('search').value.trim().toLowerCase();
       const sort = document.getElementById('sort').value;
 
-      let cntApproved = 0, cntSaved = 0, cntHidden = 0, cntPending = 0;
+      let cntApproved = 0, cntSaved = 0, cntHidden = 0, cntPending = 0, cntUnavailable = 0;
       for (const item of DATA.eligible) {
         const s = getStatus(item.key);
+        const av = effectiveAvailability(item);
         if (s === 'approved') cntApproved++;
         else if (s === 'saved') cntSaved++;
         else if (s === 'hidden') cntHidden++;
         else cntPending++;
+        if (s !== 'hidden' && isUnavailableStatus(av.status)) cntUnavailable++;
       }
       document.getElementById('cntActive').textContent = String(DATA.eligible.length - cntHidden);
       document.getElementById('cntApproved').textContent = String(cntApproved);
       document.getElementById('cntSaved').textContent = String(cntSaved);
       document.getElementById('cntPending').textContent = String(cntPending);
+      document.getElementById('cntUnavailable').textContent = String(cntUnavailable);
       document.getElementById('cntHidden').textContent = String(cntHidden);
+      document.getElementById('triageUnavailableBtn').classList.toggle('warn-pill', cntUnavailable > 0);
 
       let list = DATA.eligible.filter((item) => {
         const st = getStatus(item.key);
+        const av = effectiveAvailability(item);
         if (activeTriage === 'active' && st === 'hidden') return false;
         if (activeTriage === 'approved' && st !== 'approved') return false;
         if (activeTriage === 'saved' && st !== 'saved') return false;
         if (activeTriage === 'pending' && st !== '') return false;
+        if (activeTriage === 'unavailable' && (st === 'hidden' || !isUnavailableStatus(av.status))) return false;
         if (activeTriage === 'hidden' && st !== 'hidden') return false;
         if (activeSource !== 'all' && item.source !== activeSource) return false;
         if (onlyDrops && item.priceDrop >= 0) return false;
@@ -2154,6 +2370,9 @@ function buildHtmlDashboard({
       });
 
       list.sort((a, b) => {
+        const ua = isUnavailableStatus(effectiveAvailability(a).status) ? 1 : 0;
+        const ub = isUnavailableStatus(effectiveAvailability(b).status) ? 1 : 0;
+        if (activeTriage !== 'unavailable' && ua !== ub) return ua - ub;
         if (sort === 'price_asc') return getPricingInfo(a).totalCost - getPricingInfo(b).totalCost;
         if (sort === 'mileage_asc') return (a.mileage ?? 9e9) - (b.mileage ?? 9e9);
         if (sort === 'reg_desc') return String(effectiveMec(b)).localeCompare(String(effectiveMec(a)));
@@ -2238,6 +2457,7 @@ function buildHtmlDashboard({
       document.getElementById('dColor').value = d.color || '';
       document.getElementById('dWarranty').value = d.warranty || '';
       document.getElementById('dLocation').value = d.location || '';
+      document.getElementById('dAvailability').value = d.availability || '';
       document.getElementById('dNegotiatedPrice').value = d.negotiatedPrice ?? '';
       document.getElementById('dFeeCarteGrise').value = d.feeCarteGrise ?? '';
       document.getElementById('dFeeDelivery').value = d.feeDelivery ?? '';
@@ -2291,6 +2511,12 @@ function buildHtmlDashboard({
       };
 
       const rows = [
+        ['Disponibilité', (i) => {
+          const av = effectiveAvailability(i);
+          const cls = av.status === 'active' ? 'cmp-best' : '';
+          const seen = av.lastSeenAt ? '<br><small style="color:var(--muted);">Vue : ' + esc(formatShortDateFr(av.lastSeenAt)) + '</small>' : '';
+          return '<span class="' + cls + '">' + esc(availabilityLabel(av)) + '</span>' + seen;
+        }],
         ['Prix affiché', (i) => esc(eur(i.price))],
         ['Prix négocié', (i) => {
           const pr = getPricingInfo(i);
@@ -2606,6 +2832,7 @@ function buildHtmlDashboard({
         const si = effectiveScoreInfo(item);
         const prompt = JSON.stringify({
           titre: item.title,
+          disponibilite: availabilityLabel(effectiveAvailability(item)),
           prixAfficheEur: item.price,
           prixNegocieEur: pr.negotiatedPrice,
           fraisAdditionnelsEur: pr.fees,
@@ -2665,6 +2892,7 @@ function buildHtmlDashboard({
           return {
             numero: idx + 1,
             titre: item.title,
+            disponibilite: availabilityLabel(effectiveAvailability(item)),
             prixAfficheEur: item.price,
             prixNegocieEur: pr.negotiatedPrice,
             fraisAdditionnelsEur: pr.fees.total,
@@ -2714,6 +2942,7 @@ function buildHtmlDashboard({
         color: document.getElementById('dColor').value.trim(),
         warranty: document.getElementById('dWarranty').value.trim(),
         location: document.getElementById('dLocation').value.trim(),
+        availability: document.getElementById('dAvailability').value,
         negotiatedPrice: parseOptionalAmount(document.getElementById('dNegotiatedPrice').value),
         feeCarteGrise: parseAmount(document.getElementById('dFeeCarteGrise').value),
         feeDelivery: parseAmount(document.getElementById('dFeeDelivery').value),
@@ -2806,6 +3035,131 @@ function buildHtmlDashboard({
       selectedOptions.clear();
       render();
     });
+
+    const getSyncConfig = () => {
+      try {
+        const raw = JSON.parse(localStorage.getItem(SYNC_CONFIG_STORAGE_KEY) || '{}') || {};
+        return {
+          repo: (raw.repo || 'webyo-dev/bmw-g23-watcher').trim(),
+          workflow: (raw.workflow || 'watch.yml').trim(),
+          branch: (raw.branch || 'main').trim(),
+          token: (raw.token || '').trim()
+        };
+      } catch {
+        return { repo: 'webyo-dev/bmw-g23-watcher', workflow: 'watch.yml', branch: 'main', token: '' };
+      }
+    };
+    const saveSyncConfig = (cfg) => {
+      try { localStorage.setItem(SYNC_CONFIG_STORAGE_KEY, JSON.stringify(cfg)); } catch {}
+    };
+    const setSyncStatus = (text, kind = '') => {
+      const el = document.getElementById('syncStatus');
+      if (!el) return;
+      if (!text) {
+        el.className = 'sync-status';
+        el.textContent = '';
+        return;
+      }
+      el.textContent = text;
+      el.className = 'sync-status show' + (kind ? ' ' + kind : '');
+    };
+    const openSyncConfigModal = () => {
+      const cfg = getSyncConfig();
+      document.getElementById('syncRepo').value = cfg.repo;
+      document.getElementById('syncWorkflow').value = cfg.workflow;
+      document.getElementById('syncBranch').value = cfg.branch;
+      document.getElementById('syncToken').value = cfg.token;
+      document.getElementById('syncActionsFallbackLink').href = 'https://github.com/' + cfg.repo + '/actions/workflows/' + cfg.workflow;
+      document.getElementById('syncConfigModal').classList.add('open');
+    };
+    document.getElementById('openSyncConfig').addEventListener('click', openSyncConfigModal);
+    document.getElementById('closeSyncConfig').addEventListener('click', () => document.getElementById('syncConfigModal').classList.remove('open'));
+    document.getElementById('syncConfigModal').addEventListener('click', (e) => { if (e.target.id === 'syncConfigModal') e.currentTarget.classList.remove('open'); });
+    document.getElementById('saveSyncConfig').addEventListener('click', () => {
+      saveSyncConfig({
+        repo: document.getElementById('syncRepo').value.trim() || 'webyo-dev/bmw-g23-watcher',
+        workflow: document.getElementById('syncWorkflow').value.trim() || 'watch.yml',
+        branch: document.getElementById('syncBranch').value.trim() || 'main',
+        token: document.getElementById('syncToken').value.trim()
+      });
+      document.getElementById('syncConfigModal').classList.remove('open');
+      setSyncStatus('✅ Synchro configurée', 'ok');
+      setTimeout(() => setSyncStatus(''), 3000);
+    });
+    document.getElementById('clearSyncConfig').addEventListener('click', () => {
+      const cfg = getSyncConfig();
+      saveSyncConfig({ ...cfg, token: '' });
+      document.getElementById('syncToken').value = '';
+      document.getElementById('syncConfigModal').classList.remove('open');
+      setSyncStatus('');
+    });
+
+    let syncPolling = false;
+    document.getElementById('runSyncBtn').addEventListener('click', async () => {
+      if (syncPolling) return;
+      const cfg = getSyncConfig();
+      if (!cfg.token) {
+        openSyncConfigModal();
+        return;
+      }
+      const btn = document.getElementById('runSyncBtn');
+      const headers = {
+        Accept: 'application/vnd.github+json',
+        Authorization: 'Bearer ' + cfg.token,
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Content-Type': 'application/json'
+      };
+      const baseApi = 'https://api.github.com/repos/' + cfg.repo + '/actions/workflows/' + cfg.workflow;
+      btn.disabled = true;
+      syncPolling = true;
+      setSyncStatus('⏳ Déclenchement…');
+      const dispatchedAt = Date.now() - 5000;
+      try {
+        const res = await fetch(baseApi + '/dispatches', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ ref: cfg.branch })
+        });
+        if (!res.ok) {
+          let msg = 'HTTP ' + res.status;
+          try { const j = await res.json(); if (j?.message) msg += ' — ' + j.message; } catch {}
+          throw new Error(msg);
+        }
+
+        const startedAt = Date.now();
+        const maxWaitMs = 5 * 60 * 1000;
+        let runUrl = '';
+        while (Date.now() - startedAt < maxWaitMs) {
+          await new Promise((r) => setTimeout(r, 8000));
+          const elapsedSec = Math.round((Date.now() - startedAt) / 1000);
+          setSyncStatus('🔄 Synchro en cours (' + elapsedSec + 's)…');
+          const runsRes = await fetch(baseApi + '/runs?per_page=5', { headers });
+          if (!runsRes.ok) continue;
+          const runsData = await runsRes.json();
+          const matching = (runsData.workflow_runs || []).find((r) => Date.parse(r.created_at) >= dispatchedAt);
+          if (!matching) continue;
+          runUrl = matching.html_url || '';
+          if (matching.status === 'completed') {
+            if (matching.conclusion === 'success') {
+              setSyncStatus('✅ Synchro terminée ! Rechargement…', 'ok');
+              setTimeout(() => {
+                const u = new URL(window.location.href);
+                u.searchParams.set('sync', String(Date.now()));
+                window.location.href = u.toString();
+              }, 2500);
+              return;
+            }
+            throw new Error('Workflow terminé : ' + (matching.conclusion || 'échec'));
+          }
+        }
+        setSyncStatus('⏳ Toujours en cours' + (runUrl ? ' — voir GitHub Actions' : ''), 'ok');
+      } catch (err) {
+        setSyncStatus('❌ ' + err.message, 'err');
+      } finally {
+        btn.disabled = false;
+        syncPolling = false;
+      }
+    });
     priceSliderEl.addEventListener('input', () => {
       maxPriceFilter = Number(priceSliderEl.value);
       priceLabelEl.textContent = eur(maxPriceFilter);
@@ -2836,6 +3190,15 @@ function main() {
     const allListings = repo.getAllListings();
     const baseline = repo.getMarketBaseline(maxAllowedExclusive);
 
+    const latestSeenBySource = {};
+    for (const row of allListings) {
+      const ts = row.last_seen_at || '';
+      if (!ts) continue;
+      if (!latestSeenBySource[row.source] || ts > latestSeenBySource[row.source]) {
+        latestSeenBySource[row.source] = ts;
+      }
+    }
+
     const eligibleListings = allListings
       .filter((row) => row.parsedOptions?.overBudgetWatch !== true && row.price < maxAllowedExclusive)
       .sort((a, b) => Number(b.score) - Number(a.score) || a.price - b.price);
@@ -2845,7 +3208,13 @@ function main() {
       .sort((a, b) => a.price - b.price);
 
     const generatedAt = new Date().toISOString();
-    const comparator = buildComparatorHighlights(eligibleListings, baseline);
+    const availableEligibleForComp = eligibleListings.filter(
+      (row) => resolveListingAvailability(row, latestSeenBySource).availability === 'active'
+    );
+    const comparator = buildComparatorHighlights(
+      availableEligibleForComp.length > 0 ? availableEligibleForComp : eligibleListings,
+      baseline
+    );
 
     const htmlContent = buildHtmlDashboard({
       eligibleListings,
@@ -2853,7 +3222,8 @@ function main() {
       baseline,
       comparator,
       maxAllowedExclusive,
-      generatedAt
+      generatedAt,
+      latestSeenBySource
     });
 
     const htmlPath = path.resolve(process.cwd(), './data/annonces.html');
@@ -2873,7 +3243,8 @@ function main() {
         baseline,
         comparator,
         maxAllowedExclusive,
-        generatedAt
+        generatedAt,
+        latestSeenBySource
       }),
       'utf8'
     );

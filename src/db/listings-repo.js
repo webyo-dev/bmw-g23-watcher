@@ -347,12 +347,68 @@ export function createListingsRepository(db) {
     }));
   }
 
+  const updateMatchedOptionsStmt = db.prepare(`
+    UPDATE listings
+    SET matched_options = ?
+    WHERE id = ?
+  `);
+
+  /**
+   * Marque comme indisponibles (`availability: 'unavailable'`) les annonces connues
+   * appartenant aux sources ayant répondu avec succès lors du cycle `watch`
+   * mais absentes des résultats retournés.
+   *
+   * @param {object} params
+   * @param {Map<string, Set<string>>} params.seenBySource - Clés `external_id` vues par source.
+   * @param {string} [params.nowIso] - Horodatage ISO du cycle.
+   * @returns {number} Nombre d'annonces nouvellement ou toujours marquées indisponibles.
+   */
+  function markMissingListings({ seenBySource, nowIso = new Date().toISOString() }) {
+    if (!seenBySource || seenBySource.size === 0) {
+      return 0;
+    }
+
+    const allRows = listAllListingsStmt.all();
+    let markedCount = 0;
+
+    db.exec('BEGIN');
+    try {
+      for (const row of allRows) {
+        const seenIds = seenBySource.get(row.source);
+        if (!seenIds) {
+          // Source non interrogée ou en erreur pendant ce cycle : on ne touche pas à ses annonces.
+          continue;
+        }
+        if (seenIds.has(String(row.external_id))) {
+          continue;
+        }
+        const opts = parseMatchedOptions(row.matched_options);
+        const nextMissingRuns = Number(opts.missingRuns || 0) + 1;
+        const updatedOpts = {
+          ...opts,
+          availability: 'unavailable',
+          missingRuns: nextMissingRuns,
+          inactiveSince: opts.inactiveSince || nowIso
+        };
+        updateMatchedOptionsStmt.run(JSON.stringify(updatedOpts), row.id);
+        markedCount += 1;
+      }
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+
+    return markedCount;
+  }
+
   return {
     findByExternalId,
     findById,
     getAllListings,
     insertListing,
     updateListing,
+    markMissingListings,
     getPriceHistory,
     getMarketBaseline
   };
