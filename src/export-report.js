@@ -455,8 +455,11 @@ function buildHtmlDashboard({
       ? `
     <section class="comparator" id="comparatorSection">
       <div class="comp-header">
-        <h2>Comparatif automatique — Meilleures affaires</h2>
-        <span class="comp-sub">Mis à jour en direct avec vos fiches, options, garanties et annonces masquées</span>
+        <div>
+          <h2>Comparatif automatique — Meilleures affaires</h2>
+          <span class="comp-sub" id="compSub">Mis à jour en direct avec vos fiches, options, notes, prix négociés et annonces masquées</span>
+        </div>
+        <button type="button" class="pill active" id="compFollowFilters" title="Quand activé, le comparatif automatique se base uniquement sur les annonces qui respectent vos filtres indispensables (options, 19&quot;, prix max, recherche, etc.)">🎯 Selon mes filtres</button>
       </div>
       <div class="comp-grid" id="comparatorGrid">
         ${comparator
@@ -2043,6 +2046,7 @@ function buildHtmlDashboard({
     let activeSource = 'all';
     let onlyDrops = false;
     let onlyWheels19 = false;
+    let compFollowFilters = true;
     let selectedOptions = new Set();
 
     const priceSliderEl = document.getElementById('priceMax');
@@ -2202,19 +2206,64 @@ function buildHtmlDashboard({
     function renderComparator() {
       const section = document.getElementById('comparatorSection');
       const grid = document.getElementById('comparatorGrid');
+      const subEl = document.getElementById('compSub');
+      const followBtn = document.getElementById('compFollowFilters');
       if (!section || !grid) return;
 
-      // Exclut les annonces masquées manuellement ou vendues/désactivées/absentes
+      const q = (document.getElementById('search')?.value || '').trim().toLowerCase();
+      const activeCriteria = [];
+      if (activeSource !== 'all') activeCriteria.push(activeSource);
+      if (onlyDrops) activeCriteria.push('Baisses');
+      if (onlyWheels19) activeCriteria.push('19" confirmées');
+      if (maxPriceFilter < maxSliderPrice) activeCriteria.push('≤ ' + eur(maxPriceFilter));
+      for (const opt of selectedOptions) activeCriteria.push(opt);
+      if (q) activeCriteria.push('« ' + q + ' »');
+
+      // Exclut toujours les annonces masquées manuellement ou vendues/désactivées/absentes
       let pool = DATA.eligible.filter((i) => getStatus(i.key) !== 'hidden' && !isUnavailableStatus(effectiveAvailability(i).status));
+      const allAvailableCount = pool.length;
+
+      if (compFollowFilters) {
+        pool = pool.filter((item) => {
+          if (activeSource !== 'all' && item.source !== activeSource) return false;
+          if (onlyDrops && item.priceDrop >= 0) return false;
+          if (onlyWheels19 && effectiveWheels(item) !== '19_confirmed') return false;
+          if (selectedOptions.size > 0) {
+            for (const opt of selectedOptions) {
+              if (!hasOption(item, opt)) return false;
+            }
+          }
+          if (getPricingInfo(item).totalCost > maxPriceFilter) return false;
+          if (!q) return true;
+          const hay = (item.title + ' ' + item.engine + ' ' + item.source + ' ' + effectiveLocation(item) + ' ' + mergedOptions(item).join(' ')).toLowerCase();
+          return hay.includes(q);
+        });
+      }
+
       // Si des non pré-LCI existent, on privilégie les vraies LCI / non exclues pour les podiums
       const lciPool = pool.filter((i) => effectiveLci(i) !== 'pre_lci');
       if (lciPool.length > 0) pool = lciPool;
 
+      if (followBtn) {
+        followBtn.classList.toggle('active', compFollowFilters);
+        followBtn.textContent = compFollowFilters
+          ? '🎯 Selon mes filtres (' + pool.length + ')'
+          : '🌐 Toutes les actives (' + allAvailableCount + ')';
+      }
+
+      if (subEl) {
+        if (compFollowFilters && activeCriteria.length > 0) {
+          subEl.textContent = 'Basé sur vos critères : ' + activeCriteria.join(' · ') + ' — ' + pool.length + ' annonce(s) en lice';
+        } else {
+          subEl.textContent = 'Mis à jour en direct avec vos fiches, options, notes, prix négociés et annonces masquées (' + pool.length + ' annonce(s) en lice)';
+        }
+      }
+
+      section.style.display = 'block';
       if (pool.length === 0) {
-        section.style.display = 'none';
+        grid.innerHTML = '<div class="empty" style="grid-column:1/-1;">Aucune annonce disponible ne correspond à tous vos critères indispensables. Assouplissez un filtre ou cliquez sur <strong>🎯 Selon mes filtres</strong> pour comparer toutes les annonces actives.</div>';
         return;
       }
-      section.style.display = 'block';
 
       const medianPrice = DATA.medianPrice;
       const minPrice = Math.min(...pool.map((r) => getPricingInfo(r).totalCost));
@@ -3035,6 +3084,13 @@ function buildHtmlDashboard({
       selectedOptions.clear();
       render();
     });
+    const compFollowBtn = document.getElementById('compFollowFilters');
+    if (compFollowBtn) {
+      compFollowBtn.addEventListener('click', () => {
+        compFollowFilters = !compFollowFilters;
+        render();
+      });
+    }
 
     const getSyncConfig = () => {
       try {
