@@ -1322,6 +1322,8 @@ function buildHtmlDashboard({
       <button class="pill" data-triage="unavailable" id="triageUnavailableBtn">🚫 Vendues / Désactivées (<span id="cntUnavailable">0</span>)</button>
       <button class="pill" data-triage="hidden">🗑️ Masquées (<span id="cntHidden">0</span>)</button>
       <span class="triage-spacer"></span>
+      <button class="triage-io" id="cloudSaveBtn" title="Sauvegarder toutes vos fiches, notes, options, prix négociés et tris dans un GitHub Gist privé">☁️ Sauver</button>
+      <button class="triage-io" id="cloudLoadBtn" title="Charger votre sauvegarde depuis votre GitHub Gist privé">☁️ Charger</button>
       <button class="triage-io" id="openAiConfig" title="Configurer une clé IA (Gemini gratuit ou OpenAI) stockée uniquement dans votre navigateur">⚙️ Clé IA</button>
       <button class="triage-io" id="exportTriage" title="Exporter mes choix en JSON">⬇ Export</button>
       <button class="triage-io" id="importTriage" title="Importer un fichier de choix JSON">⬆ Import</button>
@@ -1569,7 +1571,7 @@ function buildHtmlDashboard({
         <button type="button" class="modal-close" id="closeSyncConfig">✕</button>
       </div>
       <p style="font-size:0.82rem;color:var(--muted);margin-bottom:14px;">
-        Pour lancer une synchro en <strong>1 clic</strong> depuis ce tableau de bord, renseignez un <em>Personal Access Token</em> GitHub (fine-grained) avec la permission <strong>Actions: Read &amp; Write</strong> sur ce dépôt. Il est stocké <strong>uniquement dans ce navigateur</strong> (<code>localStorage</code>).
+        Stocké <strong>uniquement dans ce navigateur</strong> (<code>localStorage</code>). Permissions nécessaires sur votre token GitHub (fine-grained) : <strong>Repository → Actions: Read &amp; Write</strong> (pour <em>Synchroniser</em>) et <strong>Account → Gists: Read &amp; Write</strong> (pour <em>☁️ Sauver / Charger</em> en privé).
       </p>
       <div class="form-grid">
         <div class="field">
@@ -1588,7 +1590,19 @@ function buildHtmlDashboard({
           <label for="syncToken">Token GitHub (PAT)</label>
           <input type="password" id="syncToken" placeholder="github_pat_... ou ghp_..." />
         </div>
+        <div class="field" style="grid-column:1/-1;">
+          <label for="syncGistId">ID du Gist privé (créé auto au 1er ☁️ Sauver — à copier sur votre téléphone)</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="text" id="syncGistId" placeholder="Laissez vide pour création auto lors de la 1ère sauvegarde" style="flex:1;" />
+            <button type="button" class="btn-cancel" id="copyGistIdBtn" style="padding:8px 12px;white-space:nowrap;">Copier</button>
+          </div>
+        </div>
       </div>
+      <label class="check-item" style="margin-top:10px;">
+        <input type="checkbox" id="syncAutoLoad" />
+        <span>Charger automatiquement ma sauvegarde Gist à l’ouverture de la page</span>
+      </label>
+      <div id="syncGistMeta" style="font-size:0.76rem;color:var(--muted);margin-top:8px;"></div>
       <div style="margin-top:12px;font-size:0.8rem;">
         <a class="cmp-link" id="syncActionsFallbackLink" href="https://github.com/webyo-dev/bmw-g23-watcher/actions/workflows/watch.yml" target="_blank" rel="noopener noreferrer">↗ Ouvrir directement GitHub Actions (sans token) →</a>
       </div>
@@ -3092,6 +3106,7 @@ function buildHtmlDashboard({
       });
     }
 
+    const GIST_FILENAME = 'bmw-g23-selection.json';
     const getSyncConfig = () => {
       try {
         const raw = JSON.parse(localStorage.getItem(SYNC_CONFIG_STORAGE_KEY) || '{}') || {};
@@ -3099,10 +3114,13 @@ function buildHtmlDashboard({
           repo: (raw.repo || 'webyo-dev/bmw-g23-watcher').trim(),
           workflow: (raw.workflow || 'watch.yml').trim(),
           branch: (raw.branch || 'main').trim(),
-          token: (raw.token || '').trim()
+          token: (raw.token || '').trim(),
+          gistId: (raw.gistId || '').trim(),
+          autoLoad: raw.autoLoad !== false,
+          lastCloudSyncAt: raw.lastCloudSyncAt || ''
         };
       } catch {
-        return { repo: 'webyo-dev/bmw-g23-watcher', workflow: 'watch.yml', branch: 'main', token: '' };
+        return { repo: 'webyo-dev/bmw-g23-watcher', workflow: 'watch.yml', branch: 'main', token: '', gistId: '', autoLoad: true, lastCloudSyncAt: '' };
       }
     };
     const saveSyncConfig = (cfg) => {
@@ -3125,18 +3143,40 @@ function buildHtmlDashboard({
       document.getElementById('syncWorkflow').value = cfg.workflow;
       document.getElementById('syncBranch').value = cfg.branch;
       document.getElementById('syncToken').value = cfg.token;
+      document.getElementById('syncGistId').value = cfg.gistId;
+      document.getElementById('syncAutoLoad').checked = cfg.autoLoad;
+      const meta = document.getElementById('syncGistMeta');
+      if (meta) {
+        meta.textContent = cfg.lastCloudSyncAt
+          ? 'Dernière synchro cloud : ' + formatShortDateFr(cfg.lastCloudSyncAt)
+          : '';
+      }
       document.getElementById('syncActionsFallbackLink').href = 'https://github.com/' + cfg.repo + '/actions/workflows/' + cfg.workflow;
       document.getElementById('syncConfigModal').classList.add('open');
     };
     document.getElementById('openSyncConfig').addEventListener('click', openSyncConfigModal);
     document.getElementById('closeSyncConfig').addEventListener('click', () => document.getElementById('syncConfigModal').classList.remove('open'));
     document.getElementById('syncConfigModal').addEventListener('click', (e) => { if (e.target.id === 'syncConfigModal') e.currentTarget.classList.remove('open'); });
+    document.getElementById('copyGistIdBtn').addEventListener('click', async () => {
+      const val = document.getElementById('syncGistId').value.trim();
+      if (!val) return;
+      try {
+        await navigator.clipboard.writeText(val);
+        const btn = document.getElementById('copyGistIdBtn');
+        btn.textContent = 'Copié !';
+        setTimeout(() => { btn.textContent = 'Copier'; }, 1500);
+      } catch {}
+    });
     document.getElementById('saveSyncConfig').addEventListener('click', () => {
+      const prev = getSyncConfig();
       saveSyncConfig({
         repo: document.getElementById('syncRepo').value.trim() || 'webyo-dev/bmw-g23-watcher',
         workflow: document.getElementById('syncWorkflow').value.trim() || 'watch.yml',
         branch: document.getElementById('syncBranch').value.trim() || 'main',
-        token: document.getElementById('syncToken').value.trim()
+        token: document.getElementById('syncToken').value.trim(),
+        gistId: document.getElementById('syncGistId').value.trim(),
+        autoLoad: document.getElementById('syncAutoLoad').checked,
+        lastCloudSyncAt: prev.lastCloudSyncAt || ''
       });
       document.getElementById('syncConfigModal').classList.remove('open');
       setSyncStatus('✅ Synchro configurée', 'ok');
@@ -3149,6 +3189,117 @@ function buildHtmlDashboard({
       document.getElementById('syncConfigModal').classList.remove('open');
       setSyncStatus('');
     });
+
+    const saveToCloudGist = async () => {
+      const cfg = getSyncConfig();
+      if (!cfg.token) {
+        openSyncConfigModal();
+        return;
+      }
+      const btn = document.getElementById('cloudSaveBtn');
+      const headers = {
+        Accept: 'application/vnd.github+json',
+        Authorization: 'Bearer ' + cfg.token,
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Content-Type': 'application/json'
+      };
+      const nowIso = new Date().toISOString();
+      const content = JSON.stringify({ version: 2, updatedAt: nowIso, triage: triageMap, details: detailsMap }, null, 2);
+      btn.disabled = true;
+      setSyncStatus('☁️ Sauvegarde en cours…');
+      try {
+        const isUpdate = Boolean(cfg.gistId);
+        const url = isUpdate
+          ? 'https://api.github.com/gists/' + encodeURIComponent(cfg.gistId)
+          : 'https://api.github.com/gists';
+        const body = isUpdate
+          ? { files: { [GIST_FILENAME]: { content } } }
+          : {
+              description: 'BMW G23 Watcher — sauvegarde privée (tris, options, notes, prix négociés)',
+              public: false,
+              files: { [GIST_FILENAME]: { content } }
+            };
+        const res = await fetch(url, {
+          method: isUpdate ? 'PATCH' : 'POST',
+          headers,
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) {
+          let msg = 'HTTP ' + res.status;
+          try { const j = await res.json(); if (j?.message) msg += ' — ' + j.message; } catch {}
+          throw new Error(msg);
+        }
+        const data = await res.json();
+        const savedGistId = data.id || cfg.gistId;
+        saveSyncConfig({ ...cfg, gistId: savedGistId, lastCloudSyncAt: nowIso });
+        if (!isUpdate) {
+          setSyncStatus('☁️ Gist privé créé & sauvegardé !', 'ok');
+          openSyncConfigModal();
+        } else {
+          setSyncStatus('☁️ Sauvegardé sur le Gist privé', 'ok');
+          setTimeout(() => setSyncStatus(''), 4000);
+        }
+      } catch (err) {
+        setSyncStatus('❌ Gist : ' + err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    const loadFromCloudGist = async (silent = false) => {
+      const cfg = getSyncConfig();
+      if (!cfg.token || !cfg.gistId) {
+        if (!silent) openSyncConfigModal();
+        return;
+      }
+      const btn = document.getElementById('cloudLoadBtn');
+      const headers = {
+        Accept: 'application/vnd.github+json',
+        Authorization: 'Bearer ' + cfg.token,
+        'X-GitHub-Api-Version': '2022-11-28'
+      };
+      btn.disabled = true;
+      if (!silent) setSyncStatus('☁️ Chargement…');
+      try {
+        const res = await fetch('https://api.github.com/gists/' + encodeURIComponent(cfg.gistId), { headers });
+        if (!res.ok) {
+          let msg = 'HTTP ' + res.status;
+          try { const j = await res.json(); if (j?.message) msg += ' — ' + j.message; } catch {}
+          throw new Error(msg);
+        }
+        const data = await res.json();
+        const fileObj = data?.files?.[GIST_FILENAME];
+        if (!fileObj) throw new Error('Fichier ' + GIST_FILENAME + ' introuvable dans ce Gist');
+        let rawContent = fileObj.content;
+        if (fileObj.truncated && fileObj.raw_url) {
+          const r2 = await fetch(fileObj.raw_url, { headers });
+          rawContent = await r2.text();
+        }
+        const parsed = JSON.parse(String(rawContent || '{}'));
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          if (parsed.triage && typeof parsed.triage === 'object') {
+            triageMap = parsed.triage;
+            detailsMap = parsed.details && typeof parsed.details === 'object' ? parsed.details : {};
+          } else {
+            triageMap = parsed;
+          }
+          saveTriage();
+          saveDetails();
+          saveSyncConfig({ ...cfg, lastCloudSyncAt: parsed.updatedAt || new Date().toISOString() });
+          render();
+          const detailCount = Object.keys(detailsMap || {}).length;
+          setSyncStatus('☁️ Chargé (' + detailCount + ' fiche(s))', 'ok');
+          setTimeout(() => setSyncStatus(''), 3500);
+        }
+      } catch (err) {
+        if (!silent) setSyncStatus('❌ Gist : ' + err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    document.getElementById('cloudSaveBtn').addEventListener('click', saveToCloudGist);
+    document.getElementById('cloudLoadBtn').addEventListener('click', () => loadFromCloudGist(false));
 
     let syncPolling = false;
     document.getElementById('runSyncBtn').addEventListener('click', async () => {
@@ -3223,6 +3374,12 @@ function buildHtmlDashboard({
     });
 
     render();
+    {
+      const bootCfg = getSyncConfig();
+      if (bootCfg.token && bootCfg.gistId && bootCfg.autoLoad) {
+        loadFromCloudGist(true);
+      }
+    }
   </script>
 </body>
 </html>
