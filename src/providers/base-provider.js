@@ -53,6 +53,8 @@ export function normalizeRawListing(item, defaultSource = 'unknown') {
       detectedSource = 'lacentrale';
     } else if (urlStr.includes('autoscout24')) {
       detectedSource = 'autoscout24';
+    } else if (urlStr.includes('bmw.fr') || urlStr.includes('stocklocator_uc')) {
+      detectedSource = 'bmw-occasion';
     } else if (urlStr.includes('mobile.de')) {
       detectedSource = 'mobile.de';
     } else {
