@@ -57,6 +57,8 @@ export function normalizeRawListing(item, defaultSource = 'unknown') {
       detectedSource = 'bmw-occasion';
     } else if (urlStr.includes('leparking.fr')) {
       detectedSource = 'leparking';
+    } else if (urlStr.includes('bymycar.fr')) {
+      detectedSource = 'bymycar';
     } else if (urlStr.includes('mobile.de')) {
       detectedSource = 'mobile.de';
     } else {
