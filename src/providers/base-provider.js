@@ -55,6 +55,8 @@ export function normalizeRawListing(item, defaultSource = 'unknown') {
       detectedSource = 'autoscout24';
     } else if (urlStr.includes('bmw.fr') || urlStr.includes('stocklocator_uc')) {
       detectedSource = 'bmw-occasion';
+    } else if (urlStr.includes('leparking.fr')) {
+      detectedSource = 'leparking';
     } else if (urlStr.includes('mobile.de')) {
       detectedSource = 'mobile.de';
     } else {
