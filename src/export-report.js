@@ -497,7 +497,10 @@ function buildHtmlDashboard({
           <h2>Comparatif automatique — Meilleures affaires</h2>
           <span class="comp-sub" id="compSub">Mis à jour en direct avec vos fiches, options, notes, prix négociés et annonces masquées</span>
         </div>
-        <button type="button" class="pill active" id="compFollowFilters" title="Quand activé, le comparatif automatique se base uniquement sur les annonces qui respectent vos filtres indispensables (options, 19&quot;, prix max, recherche, etc.)">🎯 Selon mes filtres</button>
+        <div class="comp-header-actions">
+          <button type="button" class="pill active" id="compFollowFilters" title="Quand activé, le comparatif automatique se base uniquement sur les annonces qui respectent vos filtres indispensables (options, 19&quot;, prix max, recherche, etc.)">🎯 Selon mes filtres</button>
+          <button type="button" class="triage-io" id="toggleComparatorBtn" title="Afficher ou réduire le comparatif automatique">▾ Réduire</button>
+        </div>
       </div>
       <div class="comp-grid" id="comparatorGrid">
         ${comparator
@@ -539,6 +542,13 @@ function buildHtmlDashboard({
 
   const mapListingForPayload = (row) => {
     const avail = resolveListingAvailability(row, latestSeenBySource);
+    const changeMeta = row._changeMeta || {
+      isNewImport: false,
+      isPriceUpdated: false,
+      priceHistoryCount: 1,
+      lastPriceChangeAt: null,
+      previousPrice: null
+    };
     return {
       key: `${row.source}:${row.external_id}`,
       id: row.id,
@@ -564,7 +574,12 @@ function buildHtmlDashboard({
       lastSeenAt: avail.lastSeenAt,
       availability: avail.availability,
       inactiveSince: avail.inactiveSince,
-      missingRuns: avail.missingRuns
+      missingRuns: avail.missingRuns,
+      isNewImport: changeMeta.isNewImport,
+      isPriceUpdated: changeMeta.isPriceUpdated,
+      priceHistoryCount: changeMeta.priceHistoryCount,
+      lastPriceChangeAt: changeMeta.lastPriceChangeAt,
+      previousPrice: changeMeta.previousPrice
     };
   };
 
@@ -1346,6 +1361,236 @@ function buildHtmlDashboard({
       white-space: nowrap;
     }
     .source-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .comp-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .comparator.collapsed .comp-grid { display: none; }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+    .icon-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+    .icon-btn:hover { color: var(--text); border-color: var(--accent); background: var(--surface-hover); }
+    .icon-btn:disabled { opacity: 0.6; cursor: wait; }
+    .meta-updated { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .updates-spotlight {
+      margin: 0 0 18px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(19, 26, 39, 0.96) 50%, rgba(245, 158, 11, 0.1) 100%);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      box-shadow: 0 12px 28px -18px rgba(16, 185, 129, 0.45);
+    }
+    .updates-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .updates-head h3 { font-size: 0.96rem; display: flex; align-items: center; gap: 8px; }
+    .updates-head span { font-size: 0.78rem; color: var(--muted); }
+    .updates-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 10px;
+    }
+    .update-item {
+      background: rgba(11, 15, 23, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+    .update-item:hover { border-color: #34d399; transform: translateY(-1px); }
+    .update-item.is-price-upd { border-color: rgba(245, 158, 11, 0.45); }
+    .update-item.is-price-upd:hover { border-color: #fbbf24; }
+    .update-item.is-new-imp { border-color: rgba(52, 211, 153, 0.5); }
+    .update-item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.72rem; }
+    .update-item-title { font-size: 0.84rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .update-item-meta { font-size: 0.76rem; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .change-banner {
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .change-banner.new-import {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.5);
+    }
+    .change-banner.price-updated {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.5);
+    }
+    .change-banner small { font-weight: 500; opacity: 0.9; font-size: 0.7rem; }
+    .card.is-new-import {
+      border-color: rgba(52, 211, 153, 0.75);
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.28), 0 12px 28px -12px rgba(16, 185, 129, 0.5);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.1) 0%, var(--surface) 44%);
+    }
+    .card.is-price-updated {
+      border-color: rgba(251, 191, 36, 0.7);
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.25), 0 12px 28px -12px rgba(245, 158, 11, 0.42);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.09) 0%, var(--surface) 44%);
+    }
+    .card.flash-focus {
+      outline: 2px solid #60a5fa;
+      outline-offset: 2px;
+      animation: flashPulse 1.4s ease;
+    }
+    @keyframes flashPulse {
+      0% { box-shadow: 0 0 0 0 rgba(96, 165, 250, 0.8); }
+      100% { box-shadow: 0 0 0 12px rgba(96, 165, 250, 0); }
+    }
+    .workspace-toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tab-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .search-row input[type="search"] {
+      flex: 1 1 240px;
+      min-width: 180px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 0.9rem;
+    }
+    .search-row select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 0.86rem;
+    }
+    .filter-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .filter-drawer.open { display: flex; }
+    .filter-row-group {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      align-items: start;
+    }
+    .filter-group {
+      background: rgba(11, 15, 23, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .filter-group-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .filter-group-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .active-chips-row {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      font-size: 0.76rem;
+    }
+    .active-chips-row.show { display: flex; }
+    .active-chip {
+      background: rgba(59, 130, 246, 0.16);
+      color: #bfdbfe;
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      border-radius: 999px;
+      padding: 3px 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .active-chip:hover { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+    .kpi.kpi-highlight {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.1), var(--surface));
+      cursor: pointer;
+    }
+    .kpi.kpi-highlight:hover { border-color: #34d399; }
+    .results-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .cloud-save-hint {
+      font-size: 0.74rem;
+      color: #6ee7b7;
+      display: none;
+    }
+    .cloud-save-hint.show { display: inline-flex; align-items: center; gap: 4px; }
+    @media (max-width: 720px) {
+      body { padding: 14px 10px 44px; }
+      h1 { font-size: 1.25rem; }
+      .grid { grid-template-columns: 1fr; }
+      .kpis { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .kpi { padding: 10px 12px; }
+      .kpi-value { font-size: 1.15rem; }
+      .workspace-toolbar { padding: 10px; }
+    }
   </style>
 </head>
 <body>
@@ -1354,17 +1599,24 @@ function buildHtmlDashboard({
       <div>
         <h1>BMW Série 4 Cabriolet (G23) — Veille</h1>
         <div class="subtitle">G23 Cabriolet LCI · &ge; 2024-03 · Pack M Sport · Noir · &lt; ${escapeHtml(formatEur(maxAllowedExclusive))}</div>
+        <div class="meta-updated">Dernière génération : ${escapeHtml(updatedStr)} (Paris) · <span class="cloud-save-hint" id="cloudSaveHint"></span></div>
       </div>
-      <div class="header-right">
+      <div class="header-actions">
         <span class="sync-status" id="syncStatus"></span>
         <button type="button" class="sync-btn" id="runSyncBtn" title="Lancer une synchronisation GitHub Actions pour récupérer les nouvelles annonces et détecter les désactivées/vendues">🔄 Synchroniser</button>
-        <button type="button" class="sync-cfg-btn" id="openSyncConfig" title="Configurer le token GitHub pour lancer la synchro en 1 clic">⚙️</button>
-        <div class="badge-updated">Mis à jour : ${escapeHtml(updatedStr)} (Paris)</div>
+        <button type="button" class="icon-btn" id="cloudSaveBtn" title="Sauvegarder toutes vos fiches, filtres, notes, options, prix négociés et tris dans votre GitHub Gist privé">☁️ Sauver</button>
+        <button type="button" class="icon-btn" id="cloudLoadBtn" title="Charger votre sauvegarde depuis votre GitHub Gist privé">☁️ Charger</button>
+        <button type="button" class="icon-btn" id="openSyncConfig" title="Configurer la synchro GitHub &amp; le Gist privé">⚙️</button>
+        <button type="button" class="icon-btn" id="openAiConfig" title="Configurer votre clé IA">🤖</button>
+        <button type="button" class="icon-btn" id="exportTriage" title="Exporter mes choix en JSON">⬇</button>
+        <button type="button" class="icon-btn" id="importTriage" title="Importer un fichier de choix JSON">⬆</button>
+        <input type="file" id="importTriageFile" accept="application/json" style="display:none;" />
       </div>
     </header>
 
     <div class="kpis">
       <div class="kpi"><div class="kpi-label">Annonces éligibles</div><div class="kpi-value">${baseline.count}</div></div>
+      <div class="kpi kpi-highlight" id="kpiUpdatesBtn" title="Cliquer pour filtrer uniquement les annonces nouvellement importées ou mises à jour"><div class="kpi-label">Nouvelles / MÀJ</div><div class="kpi-value" id="kpiUpdatesCount">0</div></div>
       <div class="kpi"><div class="kpi-label">Prix médian</div><div class="kpi-value">${escapeHtml(formatEur(baseline.medianPrice))}</div></div>
       <div class="kpi"><div class="kpi-label">Prix min</div><div class="kpi-value">${escapeHtml(formatEur(baseline.minPrice))}</div></div>
       <div class="kpi"><div class="kpi-label">Km moyen</div><div class="kpi-value">${escapeHtml(formatKm(baseline.avgMileage))}</div></div>
@@ -1372,55 +1624,84 @@ function buildHtmlDashboard({
       <div class="kpi"><div class="kpi-label">Baisses détectées</div><div class="kpi-value">${baseline.priceDropsCount}</div></div>
     </div>
 
+    <section class="updates-spotlight" id="updatesSection" style="display:none;">
+      <div class="updates-head">
+        <h3>✨ Nouveautés &amp; mises à jour récentes <span id="updatesBadgeCount"></span></h3>
+        <span>Annonces importées ou dont le prix a évolué récemment</span>
+      </div>
+      <div class="updates-grid" id="updatesGrid"></div>
+    </section>
+
     ${comparatorHtml}
 
-    <div class="triage-bar">
-      <button class="pill active" data-triage="active">Actives (<span id="cntActive">0</span>)</button>
-      <button class="pill" data-triage="approved">⭐ Validées (<span id="cntApproved">0</span>)</button>
-      <button class="pill" data-triage="saved">⏸️ De côté (<span id="cntSaved">0</span>)</button>
-      <button class="pill" data-triage="pending">À trier (<span id="cntPending">0</span>)</button>
-      <button class="pill" data-triage="unavailable" id="triageUnavailableBtn">🚫 Vendues / Désactivées (<span id="cntUnavailable">0</span>)</button>
-      <button class="pill" data-triage="hidden">🗑️ Masquées (<span id="cntHidden">0</span>)</button>
-      <span class="triage-spacer"></span>
-      <button class="triage-io" id="cloudSaveBtn" title="Sauvegarder toutes vos fiches, notes, options, prix négociés et tris dans un GitHub Gist privé">☁️ Sauver</button>
-      <button class="triage-io" id="cloudLoadBtn" title="Charger votre sauvegarde depuis votre GitHub Gist privé">☁️ Charger</button>
-      <button class="triage-io" id="openAiConfig" title="Configurer une clé IA (Gemini gratuit ou OpenAI) stockée uniquement dans votre navigateur">⚙️ Clé IA</button>
-      <button class="triage-io" id="exportTriage" title="Exporter mes choix en JSON">⬇ Export</button>
-      <button class="triage-io" id="importTriage" title="Importer un fichier de choix JSON">⬆ Import</button>
-      <input type="file" id="importTriageFile" accept="application/json" style="display:none;" />
-    </div>
+    <div class="workspace-toolbar">
+      <div class="tab-strip">
+        <button class="pill active" data-triage="active">Actives (<span id="cntActive">0</span>)</button>
+        <button class="pill" data-triage="approved">⭐ Validées (<span id="cntApproved">0</span>)</button>
+        <button class="pill" data-triage="saved">⏸️ De côté (<span id="cntSaved">0</span>)</button>
+        <button class="pill" data-triage="pending">À trier (<span id="cntPending">0</span>)</button>
+        <button class="pill" data-triage="unavailable" id="triageUnavailableBtn">🚫 Vendues / Désactivées (<span id="cntUnavailable">0</span>)</button>
+        <button class="pill" data-triage="hidden">🗑️ Masquées (<span id="cntHidden">0</span>)</button>
+      </div>
 
-    <div class="controls">
-      <input type="search" id="search" placeholder="Rechercher (titre, motorisation, option, ville...)" />
-      <select id="sort">
-        <option value="score_desc">Tri : Score décroissant</option>
-        <option value="price_asc">Tri : Prix croissant</option>
-        <option value="mileage_asc">Tri : Kilométrage croissant</option>
-        <option value="reg_desc">Tri : 1ère MEC récente</option>
-        <option value="date_desc">Tri : Plus récentes</option>
-      </select>
-      <button class="pill active" data-source="all">Toutes</button>
-      ${sources.map((src) => `<button class="pill" data-source="${escapeHtml(src)}">${escapeHtml(src)}</button>`).join('')}
-      <button class="pill" id="dropOnly">📉 Baisses</button>
-      <button class="pill" id="recentOnly">🆕 &lt; 7 jours (<span id="cntRecent">0</span>)</button>
-      <button class="pill" id="wheels19Only">🛞 19" confirmées</button>
-      <button class="pill" id="toggleOptionsFilter">🎛️ Options<span id="optionsFilterCount"></span></button>
-      <div class="price-slider">
-        <span>Prix max :</span>
-        <input type="range" id="priceMax" step="500" />
-        <strong id="priceMaxLabel"></strong>
+      <div class="search-row">
+        <input type="search" id="search" placeholder="Rechercher (titre, motorisation, option, ville...)" />
+        <select id="sort">
+          <option value="score_desc">Tri : Score décroissant</option>
+          <option value="updates_first">Tri : Nouvelles &amp; MÀJ d’abord</option>
+          <option value="price_asc">Tri : Prix croissant (clé en main)</option>
+          <option value="mileage_asc">Tri : Kilométrage croissant</option>
+          <option value="reg_desc">Tri : 1ère MEC récente</option>
+          <option value="date_desc">Tri : Plus récentes</option>
+        </select>
+        <button type="button" class="pill" id="toggleFilterDrawer">🎛️ Filtres<span id="activeFilterCount"></span></button>
+        <button type="button" class="triage-io" id="resetAllFiltersBtn" style="display:none;">✕ Réinitialiser</button>
+      </div>
+
+      <div class="active-chips-row" id="activeFilterChips"></div>
+
+      <div class="filter-drawer" id="filterDrawer">
+        <div class="filter-row-group">
+          <div class="filter-group">
+            <div class="filter-group-label">Source</div>
+            <div class="filter-group-pills">
+              <button type="button" class="pill active" data-source="all">Toutes</button>
+              ${sources.map((src) => `<button type="button" class="pill" data-source="${escapeHtml(src)}">${escapeHtml(src)}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <div class="filter-group-label">Statut &amp; alertes</div>
+            <div class="filter-group-pills">
+              <button type="button" class="pill" id="updatesOnly">✨ Nouvelles / MÀJ (<span id="cntUpdates">0</span>)</button>
+              <button type="button" class="pill" id="recentOnly">🆕 &lt; 7 jours (<span id="cntRecent">0</span>)</button>
+              <button type="button" class="pill" id="dropOnly">📉 Baisses</button>
+              <button type="button" class="pill" id="wheels19Only">🛞 19" confirmées</button>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <div class="filter-group-label">Budget max (coût total clé en main)</div>
+            <div class="price-slider" style="width:100%;min-width:0;">
+              <input type="range" id="priceMax" step="500" />
+              <strong id="priceMaxLabel"></strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="filter-group-label">Options indispensables (cumulables — ET)</div>
+            <button type="button" class="triage-io" id="clearOptionsFilter" style="display:none;">✕ Effacer les options</button>
+          </div>
+          <div class="options-filter-chips" id="optionsFilterChips"></div>
+        </div>
       </div>
     </div>
 
-    <div class="options-filter-panel" id="optionsFilterPanel">
-      <div class="options-filter-head">
-        <span><strong>Filtrer par options</strong> (les annonces affichées doivent posséder toutes les options sélectionnées)</span>
-        <button type="button" class="triage-io" id="clearOptionsFilter" style="display:none;">✕ Réinitialiser les options</button>
-      </div>
-      <div class="options-filter-chips" id="optionsFilterChips"></div>
+    <div class="results-bar">
+      <div class="count-line" id="countLine" style="margin-bottom:0;"></div>
     </div>
-
-    <div class="count-line" id="countLine"></div>
     <div class="grid" id="grid"></div>
 
     <section id="watchedSection" style="display:none;">
@@ -1663,6 +1944,10 @@ function buildHtmlDashboard({
         <input type="checkbox" id="syncAutoLoad" />
         <span>Charger automatiquement ma sauvegarde Gist à l’ouverture de la page</span>
       </label>
+      <label class="check-item" style="margin-top:6px;">
+        <input type="checkbox" id="syncAutoSave" />
+        <span>Sauvegarder automatiquement mes sélections &amp; fiches dans le Gist (PC ↔ téléphone)</span>
+      </label>
       <div id="syncGistMeta" style="font-size:0.76rem;color:var(--muted);margin-top:8px;"></div>
       <div style="margin-top:12px;font-size:0.8rem;">
         <a class="cmp-link" id="syncActionsFallbackLink" href="https://github.com/webyo-dev/bmw-g23-watcher/actions/workflows/watch.yml" target="_blank" rel="noopener noreferrer">↗ Ouvrir directement GitHub Actions (sans token) →</a>
@@ -1725,6 +2010,7 @@ function buildHtmlDashboard({
 
     const TRIAGE_STORAGE_KEY = 'bmw_g23_triage_v1';
     const DETAILS_STORAGE_KEY = 'bmw_g23_details_v1';
+    const UI_STATE_STORAGE_KEY = 'bmw_g23_ui_state_v1';
     const AI_CONFIG_STORAGE_KEY = 'bmw_g23_ai_config_v1';
     const SYNC_CONFIG_STORAGE_KEY = 'bmw_g23_sync_config_v1';
     const MANUAL_OPTIONS_LIST = [
@@ -1754,9 +2040,107 @@ function buildHtmlDashboard({
     } catch { detailsMap = {}; }
     const saveTriage = () => {
       try { localStorage.setItem(TRIAGE_STORAGE_KEY, JSON.stringify(triageMap)); } catch {}
+      scheduleAutoCloudSave();
     };
     const saveDetails = () => {
       try { localStorage.setItem(DETAILS_STORAGE_KEY, JSON.stringify(detailsMap)); } catch {}
+      scheduleAutoCloudSave();
+    };
+    let autoCloudSaveTimer = null;
+    const scheduleAutoCloudSave = () => {
+      try {
+        const cfg = getSyncConfig();
+        if (!cfg.token || !cfg.gistId || !cfg.autoSave) return;
+      } catch { return; }
+      clearTimeout(autoCloudSaveTimer);
+      autoCloudSaveTimer = setTimeout(() => {
+        if (typeof saveToCloudGist === 'function') saveToCloudGist(true);
+      }, 1500);
+    };
+    const loadStoredUiState = () => {
+      try { return JSON.parse(localStorage.getItem(UI_STATE_STORAGE_KEY) || '{}') || {}; } catch { return {}; }
+    };
+    const buildUiState = () => ({
+      activeTriage,
+      activeSource,
+      onlyDrops,
+      onlyRecent,
+      onlyUpdates,
+      onlyWheels19,
+      compFollowFilters,
+      compCollapsed,
+      filterDrawerOpen,
+      sort: document.getElementById('sort')?.value || 'score_desc',
+      search: document.getElementById('search')?.value || '',
+      selectedOptions: Array.from(selectedOptions),
+      maxPriceFilter: maxPriceFilter < maxSliderPrice ? maxPriceFilter : null,
+      compareKeys: Array.isArray(compareKeys) ? compareKeys.slice(0, 4) : []
+    });
+    const saveUiState = (triggerCloud = true) => {
+      try { localStorage.setItem(UI_STATE_STORAGE_KEY, JSON.stringify(buildUiState())); } catch {}
+      if (triggerCloud) scheduleAutoCloudSave();
+    };
+    const applyUiState = (st) => {
+      if (!st || typeof st !== 'object') return;
+      if (typeof st.activeTriage === 'string') activeTriage = st.activeTriage;
+      if (typeof st.activeSource === 'string') activeSource = st.activeSource;
+      if (typeof st.onlyDrops === 'boolean') onlyDrops = st.onlyDrops;
+      if (typeof st.onlyRecent === 'boolean') onlyRecent = st.onlyRecent;
+      if (typeof st.onlyUpdates === 'boolean') onlyUpdates = st.onlyUpdates;
+      if (typeof st.onlyWheels19 === 'boolean') onlyWheels19 = st.onlyWheels19;
+      if (typeof st.compFollowFilters === 'boolean') compFollowFilters = st.compFollowFilters;
+      if (typeof st.compCollapsed === 'boolean') compCollapsed = st.compCollapsed;
+      if (typeof st.filterDrawerOpen === 'boolean') filterDrawerOpen = st.filterDrawerOpen;
+      if (Array.isArray(st.selectedOptions)) {
+        selectedOptions = new Set(st.selectedOptions.filter((o) => MANUAL_OPTIONS_LIST.includes(o)));
+      }
+      if (Array.isArray(st.compareKeys)) {
+        const validKeys = allItemsByKey();
+        compareKeys = st.compareKeys.filter((k) => validKeys.has(k)).slice(0, 4);
+      }
+      const sortEl = document.getElementById('sort');
+      if (sortEl && typeof st.sort === 'string') sortEl.value = st.sort;
+      const searchEl = document.getElementById('search');
+      if (searchEl && typeof st.search === 'string') searchEl.value = st.search;
+      if (typeof st.maxPriceFilter === 'number' && st.maxPriceFilter > 0) {
+        maxPriceFilter = Math.min(maxSliderPrice, Math.max(Number(priceSliderEl.min || 0), st.maxPriceFilter));
+        priceSliderEl.value = String(maxPriceFilter);
+        priceLabelEl.textContent = eur(maxPriceFilter);
+      } else {
+        maxPriceFilter = maxSliderPrice;
+        priceSliderEl.value = String(maxSliderPrice);
+        priceLabelEl.textContent = eur(maxPriceFilter);
+      }
+      syncControlButtons();
+    };
+    const syncControlButtons = () => {
+      document.querySelectorAll('.pill[data-triage]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.triage === activeTriage);
+      });
+      document.querySelectorAll('.pill[data-source]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.source === activeSource);
+      });
+      document.getElementById('dropOnly')?.classList.toggle('active', onlyDrops);
+      document.getElementById('recentOnly')?.classList.toggle('active', onlyRecent);
+      document.getElementById('updatesOnly')?.classList.toggle('active', onlyUpdates);
+      document.getElementById('wheels19Only')?.classList.toggle('active', onlyWheels19);
+      document.getElementById('filterDrawer')?.classList.toggle('open', filterDrawerOpen);
+      document.getElementById('toggleFilterDrawer')?.classList.toggle('active', filterDrawerOpen || getActiveFiltersCount() > 0);
+      const compSec = document.getElementById('comparatorSection');
+      if (compSec) compSec.classList.toggle('collapsed', compCollapsed);
+      const compToggle = document.getElementById('toggleComparatorBtn');
+      if (compToggle) compToggle.textContent = compCollapsed ? '▸ Afficher' : '▾ Réduire';
+    };
+    const getActiveFiltersCount = () => {
+      let c = 0;
+      if (activeSource !== 'all') c++;
+      if (onlyDrops) c++;
+      if (onlyRecent) c++;
+      if (onlyUpdates) c++;
+      if (onlyWheels19) c++;
+      if (maxPriceFilter < maxSliderPrice) c++;
+      c += selectedOptions.size;
+      return c;
     };
     const getStatus = (key) => triageMap[key] || '';
     const getDetail = (key) => detailsMap[key] || {};
@@ -2146,8 +2530,11 @@ function buildHtmlDashboard({
     let activeSource = 'all';
     let onlyDrops = false;
     let onlyRecent = false;
+    let onlyUpdates = false;
     let onlyWheels19 = false;
     let compFollowFilters = true;
+    let compCollapsed = false;
+    let filterDrawerOpen = false;
     let selectedOptions = new Set();
 
     const priceSliderEl = document.getElementById('priceMax');
@@ -2181,7 +2568,9 @@ function buildHtmlDashboard({
     function renderOptionsFilterBar() {
       const chipsEl = document.getElementById('optionsFilterChips');
       const clearBtn = document.getElementById('clearOptionsFilter');
-      const countBadge = document.getElementById('optionsFilterCount');
+      const countBadge = document.getElementById('activeFilterCount');
+      const resetAllBtn = document.getElementById('resetAllFiltersBtn');
+      const activeChipsEl = document.getElementById('activeFilterChips');
       if (!chipsEl) return;
 
       const activePool = DATA.eligible.filter((i) => getStatus(i.key) !== 'hidden');
@@ -2193,8 +2582,72 @@ function buildHtmlDashboard({
       }).join('');
 
       clearBtn.style.display = selectedOptions.size > 0 ? 'inline-block' : 'none';
-      countBadge.textContent = selectedOptions.size > 0 ? ' (' + selectedOptions.size + ')' : '';
-      document.getElementById('toggleOptionsFilter').classList.toggle('active', selectedOptions.size > 0);
+
+      const totalFilters = getActiveFiltersCount();
+      if (countBadge) countBadge.textContent = totalFilters > 0 ? ' (' + totalFilters + ')' : '';
+      if (resetAllBtn) resetAllBtn.style.display = totalFilters > 0 || (document.getElementById('search')?.value || '').trim() ? 'inline-block' : 'none';
+      document.getElementById('toggleFilterDrawer')?.classList.toggle('active', filterDrawerOpen || totalFilters > 0);
+
+      if (activeChipsEl) {
+        const chips = [];
+        if (activeSource !== 'all') chips.push('<button type="button" class="active-chip" data-rm-filter="source">' + esc(activeSource) + ' ×</button>');
+        if (onlyUpdates) chips.push('<button type="button" class="active-chip" data-rm-filter="updates">✨ Nouvelles / MÀJ ×</button>');
+        if (onlyRecent) chips.push('<button type="button" class="active-chip" data-rm-filter="recent">🆕 &lt; 7 jours ×</button>');
+        if (onlyDrops) chips.push('<button type="button" class="active-chip" data-rm-filter="drops">📉 Baisses ×</button>');
+        if (onlyWheels19) chips.push('<button type="button" class="active-chip" data-rm-filter="wheels19">🛞 19" confirmées ×</button>');
+        if (maxPriceFilter < maxSliderPrice) chips.push('<button type="button" class="active-chip" data-rm-filter="price">≤ ' + esc(eur(maxPriceFilter)) + ' ×</button>');
+        for (const opt of selectedOptions) {
+          chips.push('<button type="button" class="active-chip" data-rm-opt="' + esc(opt) + '">' + esc(opt) + ' ×</button>');
+        }
+        activeChipsEl.innerHTML = chips.join('');
+        activeChipsEl.classList.toggle('show', chips.length > 0);
+      }
+    }
+
+    function renderUpdatesSpotlight() {
+      const section = document.getElementById('updatesSection');
+      const grid = document.getElementById('updatesGrid');
+      const badge = document.getElementById('updatesBadgeCount');
+      const kpiCnt = document.getElementById('kpiUpdatesCount');
+      if (!section || !grid) return;
+
+      const allItems = [...DATA.eligible, ...DATA.watched];
+      const changedItems = allItems
+        .filter((i) => getStatus(i.key) !== 'hidden' && (i.isNewImport || i.isPriceUpdated))
+        .sort((a, b) => {
+          const ta = a.isPriceUpdated && a.lastPriceChangeAt ? a.lastPriceChangeAt : a.firstSeenAt;
+          const tb = b.isPriceUpdated && b.lastPriceChangeAt ? b.lastPriceChangeAt : b.firstSeenAt;
+          return String(tb || '').localeCompare(String(ta || ''));
+        });
+
+      const eligibleUpdatesCount = DATA.eligible.filter((i) => getStatus(i.key) !== 'hidden' && (i.isNewImport || i.isPriceUpdated)).length;
+      if (kpiCnt) kpiCnt.textContent = String(eligibleUpdatesCount);
+
+      if (changedItems.length === 0) {
+        section.style.display = 'none';
+        return;
+      }
+
+      section.style.display = 'block';
+      if (badge) badge.textContent = '(' + changedItems.length + ')';
+      grid.innerHTML = changedItems.slice(0, 6).map((item) => {
+        const isUpd = Boolean(item.isPriceUpdated);
+        const cls = isUpd ? 'is-price-upd' : 'is-new-imp';
+        const tag = isUpd
+          ? '<span style="color:#fde68a;font-weight:700;">🔄 PRIX MÀJ</span>'
+          : '<span style="color:#6ee7b7;font-weight:700;">🆕 NOUVELLE</span>';
+        const dateStr = isUpd && item.lastPriceChangeAt
+          ? formatShortDateFr(item.lastPriceChangeAt)
+          : formatShortDateFr(item.firstSeenAt);
+        const priceTxt = isUpd && typeof item.previousPrice === 'number'
+          ? esc(eur(item.previousPrice)) + ' → <strong>' + esc(eur(item.price)) + '</strong>'
+          : '<strong>' + esc(eur(item.price)) + '</strong>';
+        return '<div class="update-item ' + cls + '" data-jump-key="' + esc(item.key) + '">'
+          + '<div class="update-item-top">' + tag + '<span style="color:var(--muted);">' + esc(item.source) + ' · ' + esc(dateStr) + '</span></div>'
+          + '<div class="update-item-title">' + esc(item.title) + '</div>'
+          + '<div class="update-item-meta"><span>' + priceTxt + '</span><span>' + esc(km(item.mileage)) + ' · ' + esc(effectiveMec(item)) + '</span></div>'
+          + '</div>';
+      }).join('');
     }
 
     function renderCard(item) {
@@ -2250,11 +2703,20 @@ function buildHtmlDashboard({
       const av = effectiveAvailability(item);
       const avClass = av.status !== 'active' ? ' avail-' + av.status : '';
       const rec = getRecencyInfo(item);
-      const isHighlightedRecent = rec.isRecent && !isUnavailableStatus(av.status);
-      const recentClass = isHighlightedRecent ? ' is-recent' : '';
+      const isHighlightedNewImport = Boolean(item.isNewImport) && !isUnavailableStatus(av.status);
+      const isHighlightedPriceUpd = Boolean(item.isPriceUpdated) && !isUnavailableStatus(av.status);
+      const isHighlightedRecent = rec.isRecent && !isUnavailableStatus(av.status) && !isHighlightedNewImport;
+      const recentClass = isHighlightedNewImport
+        ? ' is-new-import'
+        : (isHighlightedPriceUpd ? ' is-price-updated' : (isHighlightedRecent ? ' is-recent' : ''));
       const recentBadge = isHighlightedRecent
         ? '<span class="new-badge" title="' + esc(rec.title) + '">' + esc(rec.label) + '</span>'
         : '';
+      const changeBanner = isHighlightedNewImport
+        ? '<div class="change-banner new-import"><span>🆕 NOUVELLE ANNONCE IMPORTÉE</span><small>' + esc(formatShortDateFr(item.firstSeenAt)) + '</small></div>'
+        : (isHighlightedPriceUpd
+          ? '<div class="change-banner price-updated"><span>🔄 PRIX MIS À JOUR' + (typeof item.previousPrice === 'number' ? ' (' + esc(eur(item.previousPrice)) + ' → ' + esc(eur(item.price)) + ')' : '') + '</span><small>' + esc(formatShortDateFr(item.lastPriceChangeAt)) + '</small></div>'
+          : '');
       const availBanner = av.status !== 'active'
         ? '<div class="avail-banner ' + av.status + '">'
             + '<span>' + esc(availabilityLabel(av)) + '</span>'
@@ -2265,7 +2727,8 @@ function buildHtmlDashboard({
       const isCompared = compareKeys.includes(item.key);
       const hasCustom = Boolean(d.mec || d.lci || d.wheels || d.warranty || d.histStatus || d.histUrl || d.notes || d.availability || pricing.hasCustomPricing || (d.options && d.options.length));
 
-      return '<article class="card' + stClass + avClass + recentClass + '">'
+      return '<article class="card' + stClass + avClass + recentClass + '" data-card-key="' + keyAttr + '">'
+        + changeBanner
         + availBanner
         + '<div class="card-top">'
         +   '<div class="source-group"><span class="source-tag">' + esc(item.source) + '</span>' + recentBadge + '</div>'
@@ -2320,6 +2783,7 @@ function buildHtmlDashboard({
       const q = (document.getElementById('search')?.value || '').trim().toLowerCase();
       const activeCriteria = [];
       if (activeSource !== 'all') activeCriteria.push(activeSource);
+      if (onlyUpdates) activeCriteria.push('Nouvelles / MÀJ');
       if (onlyDrops) activeCriteria.push('Baisses');
       if (onlyRecent) activeCriteria.push('< 7 jours');
       if (onlyWheels19) activeCriteria.push('19" confirmées');
@@ -2334,6 +2798,7 @@ function buildHtmlDashboard({
       if (compFollowFilters) {
         pool = pool.filter((item) => {
           if (activeSource !== 'all' && item.source !== activeSource) return false;
+          if (onlyUpdates && !(item.isNewImport || item.isPriceUpdated)) return false;
           if (onlyDrops && item.priceDrop >= 0) return false;
           if (onlyRecent && !getRecencyInfo(item).isRecent) return false;
           if (onlyWheels19 && effectiveWheels(item) !== '19_confirmed') return false;
@@ -2483,12 +2948,13 @@ function buildHtmlDashboard({
 
     function render() {
       syncPriceSliderBounds();
+      renderUpdatesSpotlight();
       renderOptionsFilterBar();
       renderComparator();
       const q = document.getElementById('search').value.trim().toLowerCase();
       const sort = document.getElementById('sort').value;
 
-      let cntApproved = 0, cntSaved = 0, cntHidden = 0, cntPending = 0, cntUnavailable = 0, cntRecent = 0;
+      let cntApproved = 0, cntSaved = 0, cntHidden = 0, cntPending = 0, cntUnavailable = 0, cntRecent = 0, cntUpdates = 0;
       for (const item of DATA.eligible) {
         const s = getStatus(item.key);
         const av = effectiveAvailability(item);
@@ -2498,6 +2964,7 @@ function buildHtmlDashboard({
         else cntPending++;
         if (s !== 'hidden' && isUnavailableStatus(av.status)) cntUnavailable++;
         if (s !== 'hidden' && !isUnavailableStatus(av.status) && getRecencyInfo(item).isRecent) cntRecent++;
+        if (s !== 'hidden' && (item.isNewImport || item.isPriceUpdated)) cntUpdates++;
       }
       document.getElementById('cntActive').textContent = String(DATA.eligible.length - cntHidden);
       document.getElementById('cntApproved').textContent = String(cntApproved);
@@ -2507,6 +2974,8 @@ function buildHtmlDashboard({
       document.getElementById('cntHidden').textContent = String(cntHidden);
       const cntRecentEl = document.getElementById('cntRecent');
       if (cntRecentEl) cntRecentEl.textContent = String(cntRecent);
+      const cntUpdatesEl = document.getElementById('cntUpdates');
+      if (cntUpdatesEl) cntUpdatesEl.textContent = String(cntUpdates);
       document.getElementById('triageUnavailableBtn').classList.toggle('warn-pill', cntUnavailable > 0);
 
       let list = DATA.eligible.filter((item) => {
@@ -2519,6 +2988,7 @@ function buildHtmlDashboard({
         if (activeTriage === 'unavailable' && (st === 'hidden' || !isUnavailableStatus(av.status))) return false;
         if (activeTriage === 'hidden' && st !== 'hidden') return false;
         if (activeSource !== 'all' && item.source !== activeSource) return false;
+        if (onlyUpdates && !(item.isNewImport || item.isPriceUpdated)) return false;
         if (onlyDrops && item.priceDrop >= 0) return false;
         if (onlyRecent && !getRecencyInfo(item).isRecent) return false;
         if (onlyWheels19 && effectiveWheels(item) !== '19_confirmed') return false;
@@ -2537,6 +3007,14 @@ function buildHtmlDashboard({
         const ua = isUnavailableStatus(effectiveAvailability(a).status) ? 1 : 0;
         const ub = isUnavailableStatus(effectiveAvailability(b).status) ? 1 : 0;
         if (activeTriage !== 'unavailable' && ua !== ub) return ua - ub;
+        if (sort === 'updates_first') {
+          const ca = (a.isNewImport || a.isPriceUpdated) ? 1 : 0;
+          const cb = (b.isNewImport || b.isPriceUpdated) ? 1 : 0;
+          if (ca !== cb) return cb - ca;
+          const ta = a.isPriceUpdated && a.lastPriceChangeAt ? a.lastPriceChangeAt : a.firstSeenAt;
+          const tb = b.isPriceUpdated && b.lastPriceChangeAt ? b.lastPriceChangeAt : b.firstSeenAt;
+          return String(tb || '').localeCompare(String(ta || ''));
+        }
         if (sort === 'price_asc') return getPricingInfo(a).totalCost - getPricingInfo(b).totalCost;
         if (sort === 'mileage_asc') return (a.mileage ?? 9e9) - (b.mileage ?? 9e9);
         if (sort === 'reg_desc') return String(effectiveMec(b)).localeCompare(String(effectiveMec(a)));
@@ -2744,11 +3222,50 @@ function buildHtmlDashboard({
         document.querySelectorAll('.pill[data-triage]').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         activeTriage = btn.dataset.triage;
+        saveUiState();
         render();
       });
     });
 
     document.addEventListener('click', (e) => {
+      const jumpCard = e.target.closest('.update-item[data-jump-key]');
+      if (jumpCard) {
+        const targetKey = jumpCard.dataset.jumpKey;
+        const cardEl = document.querySelector('article.card[data-card-key="' + CSS.escape(targetKey) + '"]');
+        if (cardEl) {
+          cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          cardEl.classList.remove('flash-focus');
+          void cardEl.offsetWidth;
+          cardEl.classList.add('flash-focus');
+          setTimeout(() => cardEl.classList.remove('flash-focus'), 1600);
+        }
+        return;
+      }
+      const rmFilter = e.target.closest('.active-chip[data-rm-filter]');
+      if (rmFilter) {
+        const f = rmFilter.dataset.rmFilter;
+        if (f === 'source') activeSource = 'all';
+        else if (f === 'updates') onlyUpdates = false;
+        else if (f === 'recent') onlyRecent = false;
+        else if (f === 'drops') onlyDrops = false;
+        else if (f === 'wheels19') onlyWheels19 = false;
+        else if (f === 'price') {
+          maxPriceFilter = maxSliderPrice;
+          priceSliderEl.value = String(maxSliderPrice);
+          priceLabelEl.textContent = eur(maxPriceFilter);
+        }
+        syncControlButtons();
+        saveUiState();
+        render();
+        return;
+      }
+      const rmOpt = e.target.closest('.active-chip[data-rm-opt]');
+      if (rmOpt) {
+        selectedOptions.delete(rmOpt.dataset.rmOpt);
+        saveUiState();
+        render();
+        return;
+      }
       const btn = e.target.closest('.act-btn[data-key][data-action]');
       if (btn) {
         toggleStatus(btn.dataset.key, btn.dataset.action);
@@ -2769,6 +3286,7 @@ function buildHtmlDashboard({
         } else {
           alert('Maximum 4 modèles simultanément dans le comparatif.');
         }
+        saveUiState();
         render();
       }
     });
@@ -2797,7 +3315,7 @@ function buildHtmlDashboard({
     document.getElementById('cancelDetails').addEventListener('click', () => document.getElementById('detailsModal').classList.remove('open'));
     document.getElementById('closeCompare').addEventListener('click', () => document.getElementById('compareModal').classList.remove('open'));
     document.getElementById('openCompare').addEventListener('click', openCompareModal);
-    document.getElementById('clearCompare').addEventListener('click', () => { compareKeys = []; render(); });
+    document.getElementById('clearCompare').addEventListener('click', () => { compareKeys = []; saveUiState(); render(); });
     document.getElementById('detailsModal').addEventListener('click', (e) => { if (e.target.id === 'detailsModal') e.currentTarget.classList.remove('open'); });
     document.getElementById('compareModal').addEventListener('click', (e) => { if (e.target.id === 'compareModal') e.currentTarget.classList.remove('open'); });
 
@@ -3128,7 +3646,7 @@ function buildHtmlDashboard({
     });
 
     document.getElementById('exportTriage').addEventListener('click', () => {
-      const payloadExport = { version: 2, triage: triageMap, details: detailsMap };
+      const payloadExport = { version: 3, triage: triageMap, details: detailsMap, uiState: buildUiState() };
       const blob = new Blob([JSON.stringify(payloadExport, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -3147,11 +3665,15 @@ function buildHtmlDashboard({
         try {
           const parsed = JSON.parse(String(reader.result || '{}'));
           if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-            if (parsed.version === 2 && parsed.triage && typeof parsed.triage === 'object') {
+            if (parsed.triage && typeof parsed.triage === 'object') {
               triageMap = parsed.triage;
               detailsMap = parsed.details && typeof parsed.details === 'object' ? parsed.details : {};
               saveTriage();
               saveDetails();
+              if (parsed.uiState && typeof parsed.uiState === 'object') {
+                applyUiState(parsed.uiState);
+                saveUiState(false);
+              }
             } else {
               triageMap = parsed;
               saveTriage();
@@ -3164,33 +3686,66 @@ function buildHtmlDashboard({
       e.target.value = '';
     });
 
-    document.getElementById('search').addEventListener('input', render);
-    document.getElementById('sort').addEventListener('change', render);
+    document.getElementById('search').addEventListener('input', () => { saveUiState(); render(); });
+    document.getElementById('sort').addEventListener('change', () => { saveUiState(); render(); });
     document.querySelectorAll('.pill[data-source]').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.pill[data-source]').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         activeSource = btn.dataset.source;
+        saveUiState();
         render();
       });
+    });
+    document.getElementById('updatesOnly').addEventListener('click', (e) => {
+      onlyUpdates = !onlyUpdates;
+      e.currentTarget.classList.toggle('active', onlyUpdates);
+      saveUiState();
+      render();
+    });
+    document.getElementById('kpiUpdatesBtn').addEventListener('click', () => {
+      onlyUpdates = !onlyUpdates;
+      syncControlButtons();
+      saveUiState();
+      render();
     });
     document.getElementById('dropOnly').addEventListener('click', (e) => {
       onlyDrops = !onlyDrops;
       e.currentTarget.classList.toggle('active', onlyDrops);
+      saveUiState();
       render();
     });
     document.getElementById('recentOnly').addEventListener('click', (e) => {
       onlyRecent = !onlyRecent;
       e.currentTarget.classList.toggle('active', onlyRecent);
+      saveUiState();
       render();
     });
     document.getElementById('wheels19Only').addEventListener('click', (e) => {
       onlyWheels19 = !onlyWheels19;
       e.currentTarget.classList.toggle('active', onlyWheels19);
+      saveUiState();
       render();
     });
-    document.getElementById('toggleOptionsFilter').addEventListener('click', () => {
-      document.getElementById('optionsFilterPanel').classList.toggle('open');
+    document.getElementById('toggleFilterDrawer').addEventListener('click', () => {
+      filterDrawerOpen = !filterDrawerOpen;
+      syncControlButtons();
+      saveUiState();
+    });
+    document.getElementById('resetAllFiltersBtn').addEventListener('click', () => {
+      activeSource = 'all';
+      onlyDrops = false;
+      onlyRecent = false;
+      onlyUpdates = false;
+      onlyWheels19 = false;
+      selectedOptions.clear();
+      document.getElementById('search').value = '';
+      maxPriceFilter = maxSliderPrice;
+      priceSliderEl.value = String(maxSliderPrice);
+      priceLabelEl.textContent = eur(maxPriceFilter);
+      syncControlButtons();
+      saveUiState();
+      render();
     });
     document.getElementById('optionsFilterChips').addEventListener('click', (e) => {
       const chip = e.target.closest('.opt-chip[data-opt-filter]');
@@ -3198,17 +3753,28 @@ function buildHtmlDashboard({
       const opt = chip.dataset.optFilter;
       if (selectedOptions.has(opt)) selectedOptions.delete(opt);
       else selectedOptions.add(opt);
+      saveUiState();
       render();
     });
     document.getElementById('clearOptionsFilter').addEventListener('click', () => {
       selectedOptions.clear();
+      saveUiState();
       render();
     });
     const compFollowBtn = document.getElementById('compFollowFilters');
     if (compFollowBtn) {
       compFollowBtn.addEventListener('click', () => {
         compFollowFilters = !compFollowFilters;
+        saveUiState();
         render();
+      });
+    }
+    const compToggleBtn = document.getElementById('toggleComparatorBtn');
+    if (compToggleBtn) {
+      compToggleBtn.addEventListener('click', () => {
+        compCollapsed = !compCollapsed;
+        syncControlButtons();
+        saveUiState();
       });
     }
 
@@ -3223,11 +3789,18 @@ function buildHtmlDashboard({
           token: (raw.token || '').trim(),
           gistId: (raw.gistId || '').trim(),
           autoLoad: raw.autoLoad !== false,
+          autoSave: raw.autoSave !== false,
           lastCloudSyncAt: raw.lastCloudSyncAt || ''
         };
       } catch {
-        return { repo: 'webyo-dev/bmw-g23-watcher', workflow: 'watch.yml', branch: 'main', token: '', gistId: '', autoLoad: true, lastCloudSyncAt: '' };
+        return { repo: 'webyo-dev/bmw-g23-watcher', workflow: 'watch.yml', branch: 'main', token: '', gistId: '', autoLoad: true, autoSave: true, lastCloudSyncAt: '' };
       }
+    };
+    const showCloudHint = (text) => {
+      const el = document.getElementById('cloudSaveHint');
+      if (!el) return;
+      el.textContent = text;
+      el.classList.toggle('show', Boolean(text));
     };
     const saveSyncConfig = (cfg) => {
       try { localStorage.setItem(SYNC_CONFIG_STORAGE_KEY, JSON.stringify(cfg)); } catch {}
@@ -3251,6 +3824,7 @@ function buildHtmlDashboard({
       document.getElementById('syncToken').value = cfg.token;
       document.getElementById('syncGistId').value = cfg.gistId;
       document.getElementById('syncAutoLoad').checked = cfg.autoLoad;
+      document.getElementById('syncAutoSave').checked = cfg.autoSave;
       const meta = document.getElementById('syncGistMeta');
       if (meta) {
         meta.textContent = cfg.lastCloudSyncAt
@@ -3282,6 +3856,7 @@ function buildHtmlDashboard({
         token: document.getElementById('syncToken').value.trim(),
         gistId: document.getElementById('syncGistId').value.trim(),
         autoLoad: document.getElementById('syncAutoLoad').checked,
+        autoSave: document.getElementById('syncAutoSave').checked,
         lastCloudSyncAt: prev.lastCloudSyncAt || ''
       });
       document.getElementById('syncConfigModal').classList.remove('open');
@@ -3296,10 +3871,10 @@ function buildHtmlDashboard({
       setSyncStatus('');
     });
 
-    const saveToCloudGist = async () => {
+    const saveToCloudGist = async (silent = false) => {
       const cfg = getSyncConfig();
       if (!cfg.token) {
-        openSyncConfigModal();
+        if (!silent) openSyncConfigModal();
         return;
       }
       const btn = document.getElementById('cloudSaveBtn');
@@ -3310,9 +3885,13 @@ function buildHtmlDashboard({
         'Content-Type': 'application/json'
       };
       const nowIso = new Date().toISOString();
-      const content = JSON.stringify({ version: 2, updatedAt: nowIso, triage: triageMap, details: detailsMap }, null, 2);
-      btn.disabled = true;
-      setSyncStatus('☁️ Sauvegarde en cours…');
+      const content = JSON.stringify({ version: 3, updatedAt: nowIso, triage: triageMap, details: detailsMap, uiState: buildUiState() }, null, 2);
+      if (!silent) {
+        btn.disabled = true;
+        setSyncStatus('☁️ Sauvegarde en cours…');
+      } else {
+        showCloudHint('☁️ Synchro…');
+      }
       try {
         const isUpdate = Boolean(cfg.gistId);
         const url = isUpdate
@@ -3321,7 +3900,7 @@ function buildHtmlDashboard({
         const body = isUpdate
           ? { files: { [GIST_FILENAME]: { content } } }
           : {
-              description: 'BMW G23 Watcher — sauvegarde privée (tris, options, notes, prix négociés)',
+              description: 'BMW G23 Watcher — sauvegarde privée (tris, filtres, options, notes, prix négociés)',
               public: false,
               files: { [GIST_FILENAME]: { content } }
             };
@@ -3338,17 +3917,21 @@ function buildHtmlDashboard({
         const data = await res.json();
         const savedGistId = data.id || cfg.gistId;
         saveSyncConfig({ ...cfg, gistId: savedGistId, lastCloudSyncAt: nowIso });
-        if (!isUpdate) {
+        if (silent) {
+          showCloudHint('☁️ Enregistré ' + formatShortDateFr(nowIso));
+        } else if (!isUpdate) {
           setSyncStatus('☁️ Gist privé créé & sauvegardé !', 'ok');
           openSyncConfigModal();
         } else {
           setSyncStatus('☁️ Sauvegardé sur le Gist privé', 'ok');
+          showCloudHint('☁️ Enregistré ' + formatShortDateFr(nowIso));
           setTimeout(() => setSyncStatus(''), 4000);
         }
       } catch (err) {
-        setSyncStatus('❌ Gist : ' + err.message, 'err');
+        if (!silent) setSyncStatus('❌ Gist : ' + err.message, 'err');
+        else showCloudHint('⚠️ Échec auto-sauvegarde');
       } finally {
-        btn.disabled = false;
+        if (!silent) btn.disabled = false;
       }
     };
 
@@ -3389,11 +3972,16 @@ function buildHtmlDashboard({
           } else {
             triageMap = parsed;
           }
-          saveTriage();
-          saveDetails();
+          try { localStorage.setItem(TRIAGE_STORAGE_KEY, JSON.stringify(triageMap)); } catch {}
+          try { localStorage.setItem(DETAILS_STORAGE_KEY, JSON.stringify(detailsMap)); } catch {}
+          if (parsed.uiState && typeof parsed.uiState === 'object') {
+            applyUiState(parsed.uiState);
+            saveUiState(false);
+          }
           saveSyncConfig({ ...cfg, lastCloudSyncAt: parsed.updatedAt || new Date().toISOString() });
           render();
           const detailCount = Object.keys(detailsMap || {}).length;
+          showCloudHint('☁️ Chargé ' + formatShortDateFr(parsed.updatedAt || new Date().toISOString()));
           setSyncStatus('☁️ Chargé (' + detailCount + ' fiche(s))', 'ok');
           setTimeout(() => setSyncStatus(''), 3500);
         }
@@ -3404,7 +3992,7 @@ function buildHtmlDashboard({
       }
     };
 
-    document.getElementById('cloudSaveBtn').addEventListener('click', saveToCloudGist);
+    document.getElementById('cloudSaveBtn').addEventListener('click', () => saveToCloudGist(false));
     document.getElementById('cloudLoadBtn').addEventListener('click', () => loadFromCloudGist(false));
 
     let syncPolling = false;
@@ -3476,12 +4064,18 @@ function buildHtmlDashboard({
     priceSliderEl.addEventListener('input', () => {
       maxPriceFilter = Number(priceSliderEl.value);
       priceLabelEl.textContent = eur(maxPriceFilter);
+      saveUiState();
       render();
     });
 
+    syncPriceSliderBounds();
+    applyUiState(loadStoredUiState());
     render();
     {
       const bootCfg = getSyncConfig();
+      if (bootCfg.lastCloudSyncAt) {
+        showCloudHint('☁️ Sync ' + formatShortDateFr(bootCfg.lastCloudSyncAt));
+      }
       if (bootCfg.token && bootCfg.gistId && bootCfg.autoLoad) {
         loadFromCloudGist(true);
       }
@@ -3508,6 +4102,40 @@ function main() {
     const repo = createListingsRepository(db);
     const allListings = repo.getAllListings();
     const baseline = repo.getMarketBaseline(maxAllowedExclusive);
+    const generatedAt = new Date().toISOString();
+    const nowMs = Date.parse(generatedAt) || Date.now();
+
+    // Calcul des métadonnées de nouveauté et de mise à jour de prix à partir de SQLite + price_history
+    const firstSeenValues = allListings
+      .map((r) => parseDateMs(r.first_seen_at))
+      .filter((v) => v !== null);
+    const initialBackfillMs = firstSeenValues.length ? Math.min(...firstSeenValues) : 0;
+    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+
+    for (const row of allListings) {
+      const hist = repo.getPriceHistory(row.id) || [];
+      const firstMs = parseDateMs(row.first_seen_at);
+      const isNewImport =
+        firstMs !== null &&
+        firstMs > initialBackfillMs + 6 * 60 * 60 * 1000 &&
+        nowMs - firstMs <= sevenDaysMs;
+
+      const lastHist = hist.length > 0 ? hist[hist.length - 1] : null;
+      const prevHist = hist.length > 1 ? hist[hist.length - 2] : null;
+      const lastChangeMs = prevHist && lastHist ? parseDateMs(lastHist.recorded_at) : null;
+      const isPriceUpdated =
+        hist.length > 1 &&
+        lastChangeMs !== null &&
+        nowMs - lastChangeMs <= sevenDaysMs;
+
+      row._changeMeta = {
+        isNewImport,
+        isPriceUpdated,
+        priceHistoryCount: hist.length,
+        lastPriceChangeAt: lastHist && hist.length > 1 ? lastHist.recorded_at : null,
+        previousPrice: prevHist ? prevHist.price : null
+      };
+    }
 
     const latestSeenBySource = {};
     for (const row of allListings) {
@@ -3526,7 +4154,6 @@ function main() {
       .filter((row) => row.parsedOptions?.overBudgetWatch === true || row.price >= maxAllowedExclusive)
       .sort((a, b) => a.price - b.price);
 
-    const generatedAt = new Date().toISOString();
     const availableEligibleForComp = eligibleListings.filter(
       (row) => resolveListingAvailability(row, latestSeenBySource).availability === 'active'
     );
